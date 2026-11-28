@@ -150,7 +150,7 @@ input[hidden]{display:none!important}
       <label>Höhe (m)<input id="H" type="number" step="0.05" min="2" value="3"></label>
     </div>
     <div class="row">
-      <label>Nutzebene (m)<input id="hwp" type="number" step="0.05" value="0.8"></label>
+      <label>Berechnungshöhe / Tisch (m)<input id="hwp" type="number" step="0.05" value="0.8"></label>
       <label>Randzone (m)<input id="border" type="number" step="0.1" value="0.5"></label>
     </div>
     <div class="row3">
@@ -242,7 +242,7 @@ input[hidden]{display:none!important}
       <div class="v3t"><button data-cam="iso">Perspektive</button><button data-cam="top">Draufsicht</button><button data-cam="front">Frontal</button><button data-cam="cones" class="on">Lichtkegel</button></div>
       <div class="v3h">Ziehen = drehen · Mausrad / zwei Finger = zoomen</div>
     </div>
-    <div class="legend"><span id="lmin">0 lx</span><i></i><span id="lmax">– lx</span><span id="legtxt">· Werte = Wartungswert auf Nutzebene · gestrichelt = Randzone</span></div>
+    <div class="legend"><span id="lmin">0 lx</span><i></i><span id="lmax">– lx</span><span id="legtxt">· Werte = Wartungswerte</span></div>
   </div>
   <div class="card">
     <h2>Berechnungsbericht</h2>
@@ -560,7 +560,7 @@ function drawPlan(target,tw,th,ts){
   const {c,r,l}=last,pad=34,s=Math.min((W-2*pad)/c.L,(H-2*pad)/c.B),ox=(W-c.L*s)/2,oy=(H-c.B*s)/2;
   if(!target)window._ptx={ox,oy,s,c};
   const cw=c.L*s/r.gx,ch=c.B*s/r.gy,mx=Math.max(...r.E),mn=Math.min(...r.E);
-  if(!target){$('lmin').textContent=fmt(mn)+' lx';$('lmax').textContent=fmt(mx)+' lx';$('legtxt').textContent='· Werte = Wartungswert auf Nutzebene · '+(c.border>0?'weiß gestrichelt = Randzone '+fmt(c.border,2)+' m':'keine Randzone')+(desks.length?' · Rahmen = Arbeitsplatz (Tischfläche, grün erfüllt / rot nicht) · schwarz gepunktet = Umgebungsbereich 0,5 m um den Tisch (EN 12464-1)':'')}
+  if(!target){$('lmin').textContent=fmt(mn)+' lx';$('lmax').textContent=fmt(mx)+' lx';$('legtxt').textContent='· Werte = Wartungswert auf '+fmt(c.hwp,2)+' m Höhe · '+(c.border>0?'weiß gestrichelt = Randzone '+fmt(c.border,2)+' m':'keine Randzone')+(desks.length?' · Rahmen = Arbeitsplatz (Tischfläche, grün erfüllt / rot nicht) · schwarz gepunktet = Umgebungsbereich 0,5 m um den Tisch (EN 12464-1)':'')}
   for(let j=0;j<r.gy;j++)for(let i=0;i<r.gx;i++){const v=r.E[j*r.gx+i],cc=col(mx>mn?(v-mn)/(mx-mn):.5);x.fillStyle=cc;
     const px=ox+i*cw,py=oy+(r.gy-1-j)*ch;x.fillRect(px,py,cw+.6,ch+.6);
     if(cw>30&&ch>16){x.fillStyle=lum(cc)>140?'#2c3036':'#fff';x.font=`${Math.min(12,cw/3.2)}px "Montserrat"`;x.textAlign='center';x.textBaseline='middle';x.fillText(Math.round(v),px+cw/2,py+ch/2)}}
@@ -689,7 +689,7 @@ function exportImg(){
   x.font='18px "Montserrat",sans-serif';
   if(view!=='3d'){const g=x.createLinearGradient(40,0,400,0);STOPS.forEach((st,i)=>g.addColorStop(i/(STOPS.length-1),`rgb(${st})`));
     x.fillStyle=g;x.fillRect(40,head+ih+22,360,14);x.fillStyle='#3d424a';
-    x.fillText(`${fmt(Math.min(...r.E))} – ${fmt(Math.max(...r.E))} lx · Wartungswerte auf Nutzebene`,420,head+ih+36)}
+    x.fillText(`${fmt(Math.min(...r.E))} – ${fmt(Math.max(...r.E))} lx · Wartungswerte auf ${fmt(c.hwp,2)} m Höhe`,420,head+ih+36)}
   x.fillStyle='#6a6f78';x.textAlign='right';
   x.fillText(`${$('author').value||''} · peckal.at · ${new Date().toLocaleDateString('de-AT')}`,W-40,head+ih+36);x.textAlign='left';
   $('imgout').src=cv.toDataURL('image/png');$('imgout').dataset.ready='1';cv.toBlob(b=>{$('imgout')._blob=b});
@@ -760,7 +760,7 @@ async function exportPDF(){
   x.fillStyle=fails.length?bad:ok;x.beginPath();x.arc(X(15.6),X(y-1.2),X(1.4),0,7);x.fill();
   txt(fails.length?'Nicht erfüllt: '+fails.join(', '):'Alle geprüften Anforderungen sind erfüllt.',19,y,9.5,500,fails.length?bad:ok);y+=8;
   /* Grundriss */
-  h2('Grundriss · Beleuchtungsstärke auf Nutzebene ('+fmt(c.hwp,2)+' m), Wartungswerte');
+  h2('Grundriss · Beleuchtungsstärke in Berechnungshöhe ('+fmt(c.hwp,2)+' m), Wartungswerte');
   const ph=182*planCv.height/planCv.width;need(ph+12);
   x.drawImage(planCv,X(14),X(y),X(182),X(ph));y+=ph+3;
   const g=x.createLinearGradient(X(14),0,X(74),0);STOPS.forEach((st,i)=>g.addColorStop(i/(STOPS.length-1),`rgb(${st})`));
@@ -962,7 +962,7 @@ function run(){
    $('lph').style.outline=miss.length?'2px solid #c0392b':'';h.hidden=!miss.length;
    if(miss.length){h.innerHTML=`<b>Pendelleuchte / Leuchte mit Licht nach oben (${miss.map(L=>esc(L.name)).join(', ')}):</b> bitte die Leuchtenhöhe über Boden eingeben${mode==='free'?' – die Leuchte oben als „Aktive Leuchte“ wählen, dann Höhe eintragen':''}. Richtwert Esstisch: ca. 60 cm über der Tischplatte, also ca. 1,35 m.`;
      msg.textContent='Berechnung angehalten: Für die Pendelleuchte fehlt die Leuchtenhöhe.';$('kpis').innerHTML='';if(document.activeElement!==$('lph'))$('lph').value='';$('restitle').textContent='Ergebnis – Leuchtenhöhe fehlt';if(mode!=='free'){last=null;try{drawPlan()}catch(e){}}return}}
-  if(!(c.L>0&&c.B>0&&c.H>c.hwp&&c.H-c.pend>c.hwp+0.3)){msg.textContent='Raummaße prüfen: Leuchtenhöhe muss deutlich über der Nutzebene liegen.';return}
+  if(!(c.L>0&&c.B>0&&c.H>c.hwp&&c.H-c.pend>c.hwp+0.3)){msg.textContent='Raummaße prüfen: Leuchtenhöhe muss deutlich über der Berechnungshöhe (Tisch) liegen.';return}
   let nx=+$('nx').value||1,ny=+$('ny').value||1,auto=null;
   if(mode==='free'){if(!freePos.length){const a=autoLayout(c,l,req);const g=evaluate(c,l,a?a.nx:nx,a?a.ny:ny,10);freePos=g.pos.map(p=>[+p[0].toFixed(3),+p[1].toFixed(3),sel])}freePos=freePos.map(([x,y,id])=>[Math.min(c.L,Math.max(0,x)),Math.min(c.B,Math.max(0,y)),allLums().some(q=>q.id===id)?id:sel])}
   if(mode==='auto'){auto=autoLayout(c,l,desks.length?{...req,Em:(parseFloat($('nzEm').value)>0?parseFloat($('nzEm').value):Math.round(surrReq(req.Em)/3)),Uo:(parseFloat(String($('nzUo').value).replace(',','.'))>=0?parseFloat(String($('nzUo').value).replace(',','.')):0.1)}:req);if(!auto){msg.textContent='Mit dieser Leuchte ist das Soll auch mit 600 Stück nicht erreichbar.';return}
@@ -970,7 +970,7 @@ function run(){
   if(auto&&auto.ok&&mode==='auto'){const t=evaluate(c,l,nx,ny,22);if(t.Em>1.5*req.Em)msg.textContent=`Hinweis: Ēm liegt ${fmt((t.Em/req.Em-1)*100)} % über dem Soll, weil U₀ nur mit sehr vielen Leuchten erreicht wird. Der Abstrahlwinkel ist für Allgemeinbeleuchtung zu eng: Flood oder Wide Flood wählen.`}
   if(mode==='free'&&!freePos.length){msg.textContent='Keine Leuchten im Raum: in den Grundriss tippen, um Leuchten zu setzen.'}
   const ft=mode==='free'?freeTypes(c):null;
-  if(ft&&ft.types.some(T=>c.H-T.pend<=c.hwp+0.1)){msg.textContent='Eine Abhängung ist zu groß: die Leuchte hängt unter oder knapp über der Nutzebene.'}
+  if(ft&&ft.types.some(T=>c.H-T.pend<=c.hwp+0.1)){msg.textContent='Eine Abhängung ist zu groß: die Leuchte hängt unter oder knapp über der Berechnungshöhe (Tisch).'}
   const r=ft?evaluate(c,l,0,0,60,ft.custom,ft.types):evaluate(c,l,nx,ny,60),u=!r.N||r.types.some(T=>T.l.approx)?null:ugr(c,l,r);last={c,r,l,req,u};const D=last.d=deskEval(c,r,req);renderDesks();
   const TS=tsum(r),mt=TS.length>1,lm=l.flux*l.lorl/100,P=r.lz.reduce((s,q)=>s+(+q.l.watt||0),0),A=c.L*c.B;
   const cris=(TS.length?TS:[{l}]).map(t=>parseFloat(String(t.l.cri).replace(/[^\d.]/g,''))),cri=cris.some(v=>!Number.isFinite(v))?NaN:Math.min(...cris);
@@ -984,7 +984,7 @@ function run(){
   $('kpis').innerHTML=k.map(([b,s,cl])=>`<div class="kpi ${cl}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
   $('restitle').textContent=mt?`${$('proj').value||'Ergebnis'}: ${TS.map(t=>t.n+' × '+t.l.name).join(' + ')}`:`${$('proj').value||'Ergebnis'}: ${r.N} × ${(TS[0]||{l}).l.name}`;
   const rows=[['Projekt',$('proj').value],['Bearbeiter',$('author').value],['Raumtyp',ROOMS[+$('rtype').value][0]],
-   ['Raum',`${fmt(c.L,2)} × ${fmt(c.B,2)} m, Höhe ${fmt(c.H,2)} m, Fläche ${fmt(A,1)} m²`],['Nutzebene / Randzone',`${fmt(c.hwp,2)} m / ${fmt(c.border,2)} m`],
+   ['Raum',`${fmt(c.L,2)} × ${fmt(c.B,2)} m, Höhe ${fmt(c.H,2)} m, Fläche ${fmt(A,1)} m²`],['Berechnungshöhe / Randzone',`${fmt(c.hwp,2)} m / ${fmt(c.border,2)} m`],
    ['Reflexionsgrade D/W/B',`${c.rc} / ${c.rw} / ${c.rf}`],['Wartungsfaktor',c.mf],
    ...(mt?TS.map(t=>[`Typ ${t.key}`,`${t.n} × ${t.l.manufacturer} · ${t.l.name}${t.l.number?' · '+t.l.number:''} · ${fmt(lmOf(t.l))} lm · ${fmt(t.l.watt,1)} W · Lichtpunkt ${fmt(t.z,2)} m`]):(()=>{const L=(TS[0]||{l}).l,zz=TS[0]?TS[0].z:r.z;return [['Leuchte',`${L.manufacturer} · ${L.name}`],['Artikelnummer',L.number||'–'],['Lichtstrom je Leuchte',fmt(lmOf(L))+' lm'],['Leistung je Leuchte',fmt(L.watt,1)+' W'],['Lichtpunkthöhe',fmt(zz,2)+' m (Abhängung '+fmt(c.H-zz,2)+' m)']]})()),['Anordnung',r.free?`${r.N} Stk., frei angeordnet`:`${nx} × ${ny} = ${r.N} Stk., Abstand ${fmt(c.L/nx,2)} × ${fmt(c.B/ny,2)} m`],...(r.free?[['Positionen x / y (m)',r.pos.map((p,i)=>`${mt?r.types[p[2]].key:''}${i+1}: ${fmt(p[0],2)} / ${fmt(p[1],2)}`).join(' · ')]]:[]),
    ...(D?[...D.desks.map((q,i)=>{const d=desks[i];return [`Arbeitsplatz AP${i+1}`,`${fmt(d.r?d.d:d.w,2)} × ${fmt(d.r?d.w:d.d,2)} m bei x ${fmt(d.x,2)} / y ${fmt(d.y,2)} m · Ēm ${fmt(q.Em)} lx · Emin ${fmt(q.Emin)} lx · U₀ ${fmt(q.Uo,2)} · ${q.ok?'erfüllt':'nicht erfüllt'} (Soll ${req.Em} lx / U₀ ${req.Uo})`]}),
