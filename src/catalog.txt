@@ -1,0 +1,203 @@
+@lsp45|Light Shadow|Light Shadow Pro|Light Shadow Pro Ø45|45|https://professional.flos.com/en/global/model/light-shadow-pro-45-model674/
+>Push Flood|8.5|4000
+05.9583 40:705:31
+05.9581 40:700:31
+05.9580 40:719:32
+05.9587 40:705:31 ER:705:31 14:705:31
+05.9585 40:719:32 14:719:32
+05.9584 40:700:31 ER:700:31 ES:700:31 14:700:31
+05.9588 ES:700:31
+>Push Medium|8.5|4000
+05.9573 40:697:19
+05.9571 40:699:20
+05.9570 40:712:19
+05.9577 40:697:19 ER:697:19 14:697:19
+05.9575 40:712:19 14:712:19
+05.9574 40:699:20 ER:699:20 ES:699:20 14:699:20
+05.9578 ES:700:20
+>Push Spot|8.5|4000
+05.9563 40:714:15
+05.9561 40:704:15
+05.9560 40:716:15
+05.9567 40:714:15 ER:714:15 14:714:15
+05.9565 40:716:15 14:716:15
+05.9564 40:704:15 ER:704:15 ES:704:15 14:704:15
+05.9568 ES:706:15
+>Push Flood|8.5|3000
+05.9553 40:650:31
+05.9551 40:646:31
+05.9550 40:663:32
+05.9557 40:650:31 ER:650:31 14:650:31
+05.9555 40:663:32 14:663:32
+05.9554 40:646:31 ER:646:31 ES:646:31 14:646:31
+05.9558 ES:646:31
+>Push Medium|8.5|3000
+05.9543 40:643:19
+05.9541 40:645:20
+05.9540 40:657:19
+05.9547 40:643:19 ER:643:19 14:643:19
+05.9545 40:657:19 14:657:19
+05.9544 40:645:20 ER:645:20 ES:645:20 14:645:20
+05.9548 ES:646:20
+>Push Spot|8.5|3000
+05.9533 40:659:15
+05.9531 40:650:15
+05.9530 40:661:15
+05.9537 40:659:15 ER:659:15 14:659:15
+05.9535 40:661:15 14:661:15
+05.9534 40:650:15 ER:650:15 ES:650:15 14:650:15
+05.9538 ES:652:15
+>Push Flood|8.5|2700
+05.9523 40:650:31
+05.9521 40:646:31
+05.9520 40:663:32
+05.9527 40:650:31 ER:650:31 14:650:31
+05.9525 40:663:32 14:663:32
+05.9524 40:646:31 ER:646:31 ES:646:31 14:646:31
+05.9528 ES:646:31
+>Push Medium|8.5|2700
+05.9513 40:643:20
+05.9511 40:645:21
+05.9510 40:657:20
+05.9517 40:643:19 ER:643:19
+05.9515 40:657:20 14:657:20
+05.9514 40:645:21 ER:645:21 ES:645:21 14:645:21
+05.9518 ES:646:20
+>Push Spot|8.5|2700
+05.9503 40:659:16
+05.9501 40:650:15
+05.9500 40:661:15
+05.9507 40:659:16 ER:659:16 14:659:16
+05.9505 40:661:15 14:661:15
+05.9504 40:650:15 ER:650:15 ES:650:15 14:650:15
+05.9508 ES:652:15
+>Fixed Optic Wide Flood|8.8|4000
+05.2513 ES:779:38 ER:776:38 40:792:38 14:771:38
+>Fixed Optic Flood|8.8|4000
+05.2512 ES:756:31 ER:754:31 40:769:32 14:748:31
+>Fixed Optic Medium|8.8|4000
+05.2511 ES:748:20 ER:745:19 40:761:19 14:748:20
+>Fixed Optic Spot|8.8|4000
+05.2510 ES:755:15 ER:763:15 40:766:15 14:753:15
+>Fixed Optic Wide Flood|8.8|3000
+05.2508 ES:702:38 ER:699:38 40:713:38 14:694:38
+>Fixed Optic Flood|8.8|3000
+05.2507 ES:681:31 ER:678:31 40:692:32 14:673:31
+>Fixed Optic Medium|8.8|3000
+05.2506 ES:674:20 ER:671:19 40:685:19 14:673:20
+>Fixed Optic Spot|8.8|3000
+05.2505 ES:680:15 ER:687:15 40:690:15 14:678:15
+>Fixed Optic Wide Flood|8.8|2700
+05.2503 ES:687:38 ER:684:38 40:698:38 14:679:38
+>Fixed Optic Flood|8.8|2700
+05.2502 ES:666:31 ER:664:31 40:678:32 14:659:31
+>Fixed Optic Medium|8.8|2700
+05.2501 ES:659:20 ER:657:19 40:671:19 14:659:20
+>Fixed Optic Spot|8.8|2700
+05.2500 ES:665:15 ER:673:15 40:675:15 14:663:15
+@lsp60|Light Shadow|Light Shadow Pro|Light Shadow Pro Ø60|60|https://professional.flos.com/en/global/model/light-shadow-pro-60-model119/
+>Fixed Optic Wide Flood|15|3000
+03.9957 ES:1150:43 ER:1150:43 40A:1216:50 14:1198:50
+>Fixed Optic Flood|15|3000
+03.9956 ES:1179:32 ER:1184:32 40A:1247:34 14:1236:33
+>Fixed Optic Medium|15|3000
+03.9955 ES:1143:24 ER:1151:24 40A:1226:25 14:1203:24
+>Fixed Optic Spot|15|3000
+03.9954 ES:1192:15 ER:1195:15 40A:1237:15 14:1187:15
+>Fixed Optic Wide Flood|15|2700
+03.9953 ES:1108:43 ER:1108:43 40A:1171:50 14:1154:50
+>Fixed Optic Flood|15|2700
+03.9952 ES:1136:32 ER:1141:32 40A:1201:34 14:1191:33
+>Fixed Optic Medium|15|2700
+03.9951 ES:1102:24 ER:1109:24 40A:1180:25 14:1158:24
+>Fixed Optic Spot|15|2700
+03.9950 ES:1149:15 ER:1151:15 40A:1191:15 14:1144:15
+>Fixed Optic Wide Flood|15|4000
+03.9913 ES:1246:43 ER:1246:43 40A:1316:50 14:1297:50
+>Fixed Optic Flood|15|4000
+03.9912 ES:1278:32 ER:1283:32 40A:1350:34 14:1339:33
+>Fixed Optic Medium|15|4000
+03.9911 ES:1239:24 ER:1247:24 40A:1327:25 14:1302:24
+>Fixed Optic Spot|15|4000
+03.9910 ES:1292:15 ER:1294:15 40A:1339:15 14:1286:15
+>Adjustable Optic Flood|10.5|3000
+03.9978 ESA:787:32 ERA:788:32 40B:782:31 14A:775:31
+>Adjustable Optic Medium|10.5|3000
+03.9977 ESA:777:21 ERA:776:21
+@lsp90|Light Shadow|Light Shadow Pro|Light Shadow Pro Ø90|90|https://professional.flos.com/en/global/model/light-shadow-pro-90-model120/
+>Fixed Optic Super Spot|18|3000
+03.9969 ES:1289:11 ER:1290:11 40A:1368:10 14:1340:10
+>Fixed Optic Super Spot|18|2700
+03.9968 ES:1224:11 ER:1226:11 40A:1300:10 14:1273:10
+>Fixed Optic Super Spot|18|4000
+03.9924 ES:1398:11 ER:1406:11 40A:1491:10 14:1460:10
+>Fixed Optic Wide Flood|22|3000
+03.9967 ES:1798:47 ER:1816:47 40A:1999:48 14:1973:47
+>Fixed Optic Flood|22|3000
+03.9966 ES:1858:41 ER:1875:41 40A:1878:39 14:1897:41
+>Fixed Optic Medium|22|3000
+03.9965 ES:1953:26 ER:1960:26 40A:1936:27 14:1978:24
+>Fixed Optic Spot|22|3000
+03.9964 ES:1792:14 ER:1804:14 40A:1906:14 14:1940:14
+>Fixed Optic Wide Flood|22|2700
+03.9963 ES:1725:47 ER:1742:47 40A:1872:48 14:1848:47
+>Fixed Optic Flood|22|2700
+03.9962 ES:1781:41 ER:1798:41 40A:1760:39 14:1777:41
+>Fixed Optic Medium|22|2700
+03.9961 ES:1873:26 ER:1880:26 40A:1814:27 14:1853:24
+>Fixed Optic Spot|22|2700
+03.9960 ES:1719:14 ER:1730:14 40A:1786:14 14:1817:14
+>Fixed Optic Wide Flood|22|4000
+03.9923 ES:1890:47 ER:1909:47 40A:2100:48 14:2073:47
+>Fixed Optic Flood|22|4000
+03.9922 ES:1952:41 ER:1971:41 40A:1974:39 14:1993:41
+>Fixed Optic Medium|22|4000
+03.9921 ES:2053:26 ER:2060:26 40A:2034:27 14:2079:24
+>Fixed Optic Spot|22|4000
+03.9920 ES:1884:14 ER:1896:14 40A:2003:14 14:2038:14
+>Adjustable Optic Flood|18|3000
+03.9988 ES:1428:33 ER:1431:33 40A:1478:33 14:1465:33
+>Adjustable Optic Medium|18|3000
+03.9987 ES:1369:23 ER:1371:23 40A:1404:24 14:1397:23
+>Adjustable Optic Spot|18|3000
+03.9986 ES:1426:15 ER:1429:15 40A:1397:16 14:1385:15
+>Adjustable Optic Super Spot|10|3000
+03.9985 ES:787:9 ER:790:9 40A:808:9 14:802:9
+>Adjustable Optic Flood|18|2700
+03.9983 ES:1356:33 ER:1360:33 40A:1404:33 14:1392:33
+>Adjustable Optic Medium|18|2700
+03.9982 ES:1301:23 ER:1302:23 40A:1334:24 14:1327:23
+>Adjustable Optic Spot|18|2700
+03.9981 ES:1355:15 ER:1357:15 40A:1327:16 14:1316:15
+>Adjustable Optic Super Spot|10|2700
+03.9980 ES:743:9 ER:746:9 40A:770:9 14:763:9
+>Adjustable Optic Flood|18|4000
+03.9943 ES:1556:33 ER:1560:33 40A:1593:33 14:1629:33
+>Adjustable Optic Medium|18|4000
+03.9942 ES:1492:23 ER:1468:23 40A:1530:24 14:1523:23
+>Adjustable Optic Spot|18|4000
+03.9941 ES:1555:15 ER:1557:15 40A:1522:16 14:1510:15
+>Adjustable Optic Super Spot|10|4000
+03.9940 ES:810:9 ER:813:9 40A:839:9 14:832:9
+@lsmini|Light Shadow|Light Shadow Mini||0|https://professional.flos.com/en/global/subfamily/architectural-downlights-light-shadow-mini/
+@lsdots|Light Shadow|Light Shadow Dots||0|https://professional.flos.com/en/global/subfamily/architectural-downlights-light-shadow-dots/
+@lsnt|Light Shadow|Light Shadow|Light Shadow No Trim|0|https://professional.flos.com/en/global/model/light-shadow-no-trim-model112/
+@lstr|Light Shadow|Light Shadow|Light Shadow Trim|0|https://professional.flos.com/en/global/model/light-shadow-trim-model113/
+@lssqnt|Light Shadow|Light Shadow|Light Shadow Square No Trim|0|https://professional.flos.com/en/global/model/light-shadow-square-no-trim-model632/
+@lssqt|Light Shadow|Light Shadow|Light Shadow Square Trim|0|https://professional.flos.com/en/global/model/light-shadow-square-trim-model633/
+@lsspot|Light Shadow|Light Shadow Spot||0|https://professional.flos.com/en/global/subfamily/architectural-spotlights-light-shadow-spot/
+@lspc|Light Shadow|Light Shadow Pro Ceiling||0|https://professional.flos.com/en/global/subfamily/architectural-spotlights-light-shadow-pro-ceiling/
+@lsps|Light Shadow|Light Shadow Pro Surface||0|https://professional.flos.com/en/global/subfamily/architectural-wall-ceiling-light-shadow-pro-surface/
+@lss|Light Shadow|Light Shadow Surface||0|https://professional.flos.com/en/global/subfamily/architectural-wall-ceiling-light-shadow-surface/
+@belt|Belt System|Belt System||0|https://professional.flos.com/en/global/subfamily/architectural-systems-belt-system/
+@mycirc|My Circuit|My Circuit||0|https://professional.flos.com/en/global/subfamily/architectural-systems-my-circuit/
+@myspot|My Spot|My Spot||0|https://professional.flos.com/en/global/subfamily/architectural-spotlights-my-spot/
+@gtsurf|The Glowing Track|The Glowing Track Surface||0|https://professional.flos.com/en/global/subfamily/architectural-systems-the-glowing-track-surface/
+@gtsusp|The Glowing Track|The Glowing Track Suspension||0|https://professional.flos.com/en/global/subfamily/architectural-systems-the-glowing-track-suspension/
+@wan|Wan Spot|Wan Spot||0|https://professional.flos.com/en/global/model/wan-spot-model149/
+@eclectic|Eclectic|Eclectic||0|https://professional.flos.com/en/global/subfamily/architectural-downlights-eclectic/
+@zero|Zero Track Pro|Zero Track Pro||0|https://professional.flos.com/en/global/subfamily/architectural-systems-zero-track-pro/
+@pointbreak|Pointbreak|Pointbreak||0|https://professional.flos.com/en/global/family/pointbreak/
+@spine|Spine|Spine||0|https://professional.flos.com/en/global/family/spine/
+@mile|Mile|Mile||0|https://professional.flos.com/en/global/family/mile/
+@workmates|Workmates|Workmates||0|https://professional.flos.com/en/global/family/workmates/
