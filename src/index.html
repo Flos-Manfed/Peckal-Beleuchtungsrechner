@@ -212,6 +212,8 @@ input[hidden]{display:none!important}
       <b>Arbeitsplätze / Schreibtische</b>
       <p class="note" style="margin:4px 0 6px">Tischfläche = Bereich der Sehaufgabe (Soll Ēm oben). Rundherum 0,5 m Umgebungsbereich (bei 500 lx: Soll 300 lx). Tische im Grundriss <b>ziehen</b> zum Verschieben. Maße in m, X/Y = Tischmitte.</p>
       <div id="desklist"></div>
+      <div class="row" id="nzrow"><label>Nutzebene Soll Ēm (lx)<input id="nzEm" type="number" min="0" step="10" placeholder="auto"></label><label>Nutzebene Soll U₀<input id="nzUo" type="number" min="0" max="1" step="0.05" value="0.1"></label></div>
+      <p class="note" style="margin:-4px 0 8px">Drei Bereiche: <b>Arbeitsbereich</b> = Tisch + Umgebung (für Pendel/Tischleuchten) · <b>Nutzebene</b> = restliche Raumfläche (für die Deckenstrahler; leer = ⅓ der Umgebung nach EN 12464-1) · <b>Randzone</b> = Wandstreifen, wird nicht bewertet.</p>
       <div class="flex"><button id="deskadd">+ Schreibtisch</button><button id="deskpend" disabled>Leuchte über jeden Tisch</button></div>
       <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">
         <b>Grundriss-Plan hinterlegen</b>
@@ -502,7 +504,7 @@ function syncCascade(a){$('coll').value=a.m.coll;fillModels();$('model').value=a
 $('coll').onchange=fillModels;$('model').onchange=fillArts;
 $('artsel').onchange=()=>{const a=ARTS.find(x=>x.code===$('artsel').value);if(a)pickArticle(a)};
 fillModels();
-const FIELDS=['proj','author','L','B','H','hwp','border','rc','rw','rf','mf','pend','rot','nx','ny','Em','UGR','Uo','Ra'];
+const FIELDS=['proj','author','L','B','H','hwp','border','rc','rw','rf','mf','pend','rot','nx','ny','Em','UGR','Uo','Ra','nzEm','nzUo'];
 
 {const opt=(r,i)=>`<option value="${i}">${esc(r[0])} – ${r[1]} lx</option>`;$('rtype').innerHTML=`<optgroup label="Arbeitsstätten (EN 12464-1)">${ROOMS.map((r,i)=>r[5]?'':opt(r,i)).join('')}</optgroup><optgroup label="Privathaus / Wohnen (Empfehlungen licht.de)">${ROOMS.map((r,i)=>r[5]?opt(r,i):'').join('')}</optgroup>`}
 function roomNote(){const r=ROOMS[+$('rtype').value]||ROOMS[0];$('rnote').textContent=r[5]?r[6]+' Wohnräume sind nicht genormt: UGR nur bei Homeoffice geprüft, U₀ ist ein Planungswert.':'Werte nach EN 12464-1 (Auswahl, Ēm/UGR/Ra laut lightrechner.com, U₀ nach EN 12464-1:2021). Alle Felder sind änderbar, bitte bei Abweichungen die Norm prüfen.'}
@@ -564,6 +566,7 @@ function drawPlan(target,tw,th,ts){
     if(cw>30&&ch>16){x.fillStyle=lum(cc)>140?'#2c3036':'#fff';x.font=`${Math.min(12,cw/3.2)}px "Montserrat"`;x.textAlign='center';x.textBaseline='middle';x.fillText(Math.round(v),px+cw/2,py+ch/2)}}
   if(underImg&&underOn){x.save();x.globalAlpha=0.9;x.globalCompositeOperation='multiply';x.drawImage(underImg,ox,oy,c.L*s,c.B*s);x.restore()}
   x.strokeStyle=ink;x.lineWidth=2;x.strokeRect(ox,oy,c.L*s,c.B*s);
+  if(c.border>0&&desks.length){x.save();x.fillStyle='rgba(255,255,255,.35)';const bw=c.border*s;x.fillRect(ox,oy,c.L*s,bw);x.fillRect(ox,oy+c.B*s-bw,c.L*s,bw);x.fillRect(ox,oy+bw,bw,c.B*s-2*bw);x.fillRect(ox+c.L*s-bw,oy+bw,bw,c.B*s-2*bw);x.restore()}
   if(c.border>0){x.setLineDash([5,4]);x.lineWidth=1;x.strokeStyle='rgba(255,255,255,.9)';x.strokeRect(ox+c.border*s,oy+c.border*s,(c.L-2*c.border)*s,(c.B-2*c.border)*s);x.setLineDash([])}
   const mt=multi(r);
   if(desks.length){const D=last.d;x.save();
@@ -751,7 +754,7 @@ async function exportPDF(){
     txt(fit(v,tw-6,15,600),tx+3,y+10,15,600,st==null?ink:st?ok:bad);
     lines(lab,tw-6,6.8,400).slice(0,2).forEach((ln,j)=>txt(ln,tx+3,y+15.5+j*3.2,6.8,400,mute))});
   y+=27;
-  if(D&&D.sur){[[`Umgebungsbereich (${fmt(SURR,2)} m um die Tische): Ēm ${fmt(D.sur.Em)} lx · U₀ ${fmt(D.sur.Uo,2)} · Soll ${D.surReq} lx / U₀ 0,40`,D.sur.ok],[`Hintergrund ganzer Raum: Ēm ${fmt(r.Em)} lx · Soll ≥ ${D.bgReq} lx`,r.Em>=D.bgReq]].forEach(([t,okk])=>{
+  if(D&&D.sur){[[`Umgebungsbereich (${fmt(SURR,2)} m um die Tische): Ēm ${fmt(D.sur.Em)} lx · U₀ ${fmt(D.sur.Uo,2)} · Soll ${D.surReq} lx / U₀ 0,40`,D.sur.ok],...(D.nz?[[`Nutzebene (Rest ohne Arbeitsbereich und Randzone): Ēm ${fmt(D.nz.Em)} lx · U₀ ${fmt(D.nz.Uo,2)} · Soll ${D.nzReq} lx / U₀ ${D.nzUoReq}`,D.nz.ok]]:[])].forEach(([t,okk])=>{
     tiles.push([t,t.split(':')[0],okk,true]);txt(t,14,y,8.5,500,okk?ok:bad);y+=5});y+=2}
   const fails=tiles.filter(t=>t[2]===false).map(t=>t[1].split(' · ')[0]);
   x.fillStyle=fails.length?bad:ok;x.beginPath();x.arc(X(15.6),X(y-1.2),X(1.4),0,7);x.fill();
@@ -839,6 +842,11 @@ function deskEval(c,r,req){if(!desks.length||!r||!r.N)return null;const inAny=(p
     const X0=Math.max(0,R.x0-SURR),X1=Math.min(c.L,R.x1+SURR),Y0=Math.max(0,R.y0-SURR),Y1=Math.min(c.B,R.y1+SURR),sx=Math.max(4,Math.min(30,Math.ceil((X1-X0)/0.15))),sy=Math.max(4,Math.min(30,Math.ceil((Y1-Y0)/0.15)));
     for(let i=0;i<sx;i++)for(let j=0;j<sy;j++){const px=X0+(i+.5)*(X1-X0)/sx,py=Y0+(j+.5)*(Y1-Y0)/sy;if(!inAny(px,py))add(sur,pointE(c,r,px,py))}});
   out.task=fin(all);out.sur=fin(sur);out.surReq=surrReq(req.Em);out.bgReq=Math.round(out.surReq/3);
+  {const nz=parseFloat($('nzEm').value),nu=parseFloat(String($('nzUo').value).replace(',','.'));out.nzReq=nz>0?nz:out.bgReq;out.nzUoReq=nu>=0?nu:0.1;
+   const inArb=(px,py)=>desks.some(d=>{const R=deskRect(d,c);return px>=R.x0-SURR&&px<=R.x1+SURR&&py>=R.y0-SURR&&py<=R.y1+SURR});
+   const o=st();for(let j=0;j<r.gy;j++)for(let i=0;i<r.gx;i++){const px=(i+.5)*c.L/r.gx,py=(j+.5)*c.B/r.gy;
+     if(px<c.border||px>c.L-c.border||py<c.border||py>c.B-c.border||inArb(px,py))continue;add(o,r.E[j*r.gx+i])}
+   out.nz=fin(o);if(out.nz)out.nz.ok=out.nz.Em>=out.nzReq&&out.nz.Uo>=out.nzUoReq}
   out.task.ok=out.desks.every(q=>q.ok);if(out.sur)out.sur.ok=out.sur.Em>=out.surReq&&out.sur.Uo>=0.4;return out}
 function renderDesks(){const box=$('desklist');$('deskpend').disabled=!desks.length;
   if(box.contains(document.activeElement)&&box._n===desks.length){return}
@@ -850,7 +858,8 @@ $('desklist').addEventListener('change',e=>{const t=e.target.closest('[data-k]')
 $('desklist').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=+b.closest('[data-i]').dataset.i;if(b.dataset.a==='del')desks.splice(i,1);else desks[i].r=!desks[i].r;$('desklist')._n=-1;run()});
 $('deskadd').onclick=()=>{const c=readCfg(),n=desks.length;const w=1.6,d=0.8;const OF=[[0,0],[1,0],[-1,0],[0,1],[1,1],[-1,1],[0,-1],[1,-1],[-1,-1]][n%9],x=Math.min(c.L-w/2,Math.max(w/2,c.L/2+OF[0]*Math.min(2.2,c.L/3))),y=Math.min(c.B-d/2,Math.max(d/2,c.B/2+OF[1]*Math.min(1.8,c.B/3)));
   desks.push({x:+x.toFixed(2),y:+y.toFixed(2),w,d,r:false});$('desklist')._n=-1;run()};
-$('deskpend').onclick=()=>{if(!desks.length)return;const c=readCfg();freePos=desks.map(d=>[d.x,d.y,sel]);fSel=-1;
+$('deskpend').onclick=()=>{if(!desks.length)return;const c=readCfg();if(mode!=='free')setMode('free');
+  freePos=freePos.filter(p=>!(p[2]===sel&&desks.some(d=>Math.hypot(p[0]-d.x,p[1]-d.y)<0.05)));desks.forEach(d=>freePos.push([d.x,d.y,sel]));fSel=-1;
   const d0=desks[0],long=(d0.r?d0.d:d0.w)>=(d0.r?d0.w:d0.d);$('rot').value=long?'0':'90';setMode('free');run()};
 /* Plan hinterlegen */
 const ulMsg=t=>{$('ulmsg').textContent=t};
@@ -956,7 +965,7 @@ function run(){
   if(!(c.L>0&&c.B>0&&c.H>c.hwp&&c.H-c.pend>c.hwp+0.3)){msg.textContent='Raummaße prüfen: Leuchtenhöhe muss deutlich über der Nutzebene liegen.';return}
   let nx=+$('nx').value||1,ny=+$('ny').value||1,auto=null;
   if(mode==='free'){if(!freePos.length){const a=autoLayout(c,l,req);const g=evaluate(c,l,a?a.nx:nx,a?a.ny:ny,10);freePos=g.pos.map(p=>[+p[0].toFixed(3),+p[1].toFixed(3),sel])}freePos=freePos.map(([x,y,id])=>[Math.min(c.L,Math.max(0,x)),Math.min(c.B,Math.max(0,y)),allLums().some(q=>q.id===id)?id:sel])}
-  if(mode==='auto'){auto=autoLayout(c,l,req);if(!auto){msg.textContent='Mit dieser Leuchte ist das Soll auch mit 600 Stück nicht erreichbar.';return}
+  if(mode==='auto'){auto=autoLayout(c,l,desks.length?{...req,Em:(parseFloat($('nzEm').value)>0?parseFloat($('nzEm').value):Math.round(surrReq(req.Em)/3)),Uo:(parseFloat(String($('nzUo').value).replace(',','.'))>=0?parseFloat(String($('nzUo').value).replace(',','.')):0.1)}:req);if(!auto){msg.textContent='Mit dieser Leuchte ist das Soll auch mit 600 Stück nicht erreichbar.';return}
     nx=auto.nx;ny=auto.ny;$('nx').value=nx;$('ny').value=ny;if(!auto.ok)msg.textContent='Hinweis: Ēm wird erreicht, die Gleichmäßigkeit U₀ aber mit keiner regelmäßigen Anordnung.'}
   if(auto&&auto.ok&&mode==='auto'){const t=evaluate(c,l,nx,ny,22);if(t.Em>1.5*req.Em)msg.textContent=`Hinweis: Ēm liegt ${fmt((t.Em/req.Em-1)*100)} % über dem Soll, weil U₀ nur mit sehr vielen Leuchten erreicht wird. Der Abstrahlwinkel ist für Allgemeinbeleuchtung zu eng: Flood oder Wide Flood wählen.`}
   if(mode==='free'&&!freePos.length){msg.textContent='Keine Leuchten im Raum: in den Grundriss tippen, um Leuchten zu setzen.'}
@@ -967,7 +976,7 @@ function run(){
   const cris=(TS.length?TS:[{l}]).map(t=>parseFloat(String(t.l.cri).replace(/[^\d.]/g,''))),cri=cris.some(v=>!Number.isFinite(v))?NaN:Math.min(...cris);
   const chk=(ok)=>ok==null?'':ok?'ok':'bad';
   const k=D?[[fmt(D.task.Em)+' lx','Arbeitsplatz Ēm (Soll '+req.Em+')',chk(D.task.Em>=req.Em&&D.desks.every(q=>q.Em>=req.Em))],[fmt(Math.min(...D.desks.map(q=>q.Uo)),2),'U₀ Arbeitsplatz (Soll ≥ '+req.Uo+')',chk(D.desks.every(q=>q.Uo>=req.Uo))],
-      ...(D.sur?[[fmt(D.sur.Em)+' lx','Umgebung Ēm (Soll '+D.surReq+', U₀ '+fmt(D.sur.Uo,2)+')',chk(D.sur.ok)]]:[]),[fmt(r.Em)+' lx','Raum Ēm (Hintergrund ≥ '+D.bgReq+')',chk(r.Em>=D.bgReq)]]:
+      ...(D.sur?[[fmt(D.sur.Em)+' lx','Umgebung Ēm (Soll '+D.surReq+', U₀ '+fmt(D.sur.Uo,2)+')',chk(D.sur.ok)]]:[]),...(D.nz?[[fmt(D.nz.Em)+' lx','Nutzebene Ēm (Soll '+D.nzReq+', U₀ '+fmt(D.nz.Uo,2)+' / '+D.nzUoReq+')',chk(D.nz.ok)]]:[])]:
     [[fmt(r.Em)+' lx','Ēm (Soll '+req.Em+')',chk(r.Em>=req.Em)],[fmt(r.Uo,2),'U₀ (Soll ≥ '+req.Uo+')',chk(r.Uo>=req.Uo)]];
   k.push(
     [u==null?(r.types.some(T=>T.l.approx)?'LDT nötig':'–'):'≈ '+fmt(u,1),req.UGR==null?'UGR (keine Anforderung)':'UGR (Soll ≤ '+req.UGR+')',u==null||req.UGR==null?'':chk(u<=req.UGR)],[Number.isFinite(cri)?fmt(cri):'–','Ra (Soll ≥ '+req.Ra+')',Number.isFinite(cri)?chk(cri>=req.Ra):''],
@@ -980,7 +989,8 @@ function run(){
    ...(mt?TS.map(t=>[`Typ ${t.key}`,`${t.n} × ${t.l.manufacturer} · ${t.l.name}${t.l.number?' · '+t.l.number:''} · ${fmt(lmOf(t.l))} lm · ${fmt(t.l.watt,1)} W · Lichtpunkt ${fmt(t.z,2)} m`]):(()=>{const L=(TS[0]||{l}).l,zz=TS[0]?TS[0].z:r.z;return [['Leuchte',`${L.manufacturer} · ${L.name}`],['Artikelnummer',L.number||'–'],['Lichtstrom je Leuchte',fmt(lmOf(L))+' lm'],['Leistung je Leuchte',fmt(L.watt,1)+' W'],['Lichtpunkthöhe',fmt(zz,2)+' m (Abhängung '+fmt(c.H-zz,2)+' m)']]})()),['Anordnung',r.free?`${r.N} Stk., frei angeordnet`:`${nx} × ${ny} = ${r.N} Stk., Abstand ${fmt(c.L/nx,2)} × ${fmt(c.B/ny,2)} m`],...(r.free?[['Positionen x / y (m)',r.pos.map((p,i)=>`${mt?r.types[p[2]].key:''}${i+1}: ${fmt(p[0],2)} / ${fmt(p[1],2)}`).join(' · ')]]:[]),
    ...(D?[...D.desks.map((q,i)=>{const d=desks[i];return [`Arbeitsplatz AP${i+1}`,`${fmt(d.r?d.d:d.w,2)} × ${fmt(d.r?d.w:d.d,2)} m bei x ${fmt(d.x,2)} / y ${fmt(d.y,2)} m · Ēm ${fmt(q.Em)} lx · Emin ${fmt(q.Emin)} lx · U₀ ${fmt(q.Uo,2)} · ${q.ok?'erfüllt':'nicht erfüllt'} (Soll ${req.Em} lx / U₀ ${req.Uo})`]}),
      ['Umgebungsbereich',D.sur?`${fmt(SURR,2)} m rund um die Tische: Ēm ${fmt(D.sur.Em)} lx · U₀ ${fmt(D.sur.Uo,2)} · ${D.sur.ok?'erfüllt':'nicht erfüllt'} (Soll ${D.surReq} lx / U₀ 0,40)`:'–'],
-     ['Hintergrund (ganzer Raum)',`Ēm ${fmt(r.Em)} lx (Soll ≥ ${D.bgReq} lx = ⅓ Umgebung)`]]:[]),
+     ['Nutzebene (Rest ohne Arbeitsbereich und Randzone)',D.nz?`Ēm ${fmt(D.nz.Em)} lx · Emin ${fmt(D.nz.Emin)} lx · U₀ ${fmt(D.nz.Uo,2)} · ${D.nz.ok?'erfüllt':'nicht erfüllt'} (Soll ${D.nzReq} lx / U₀ ${D.nzUoReq})`:'– (keine freie Fläche)'],
+     ['Randzone',`${fmt(c.border,2)} m an den Wänden, nicht bewertet`]]:[]),
    [D?'Ēm ganzer Raum':'Ēm Wartungswert',fmt(r.Em)+' lx'+(D?'':' (Soll '+req.Em+' lx)')],['Emin / Emax',fmt(r.Emin)+' / '+fmt(r.Emax)+' lx'],['U₀ = Emin/Ēm',fmt(r.Uo,2)+' (Soll ≥ '+req.Uo+')'],
    ['UGR (Abschätzung)',u==null?(r.types.some(T=>T.l.approx)?'nur mit LDT-Datei bewertbar (Blendbegrenzung der Optik ist in der Näherung nicht enthalten)':'nicht berechenbar (Leuchtfläche fehlt in LDT)'):'≈ '+fmt(u,1)+(req.UGR==null?' (keine Anforderung)':' (Soll ≤ '+req.UGR+')')],['Indirektanteil',fmt(r.Eind*c.mf)+' lx'],
    ['Anschlussleistung',fmt(P)+' W · '+fmt(P/A,1)+' W/m²'],['Raster',r.gx+' × '+r.gy+' Punkte'],['Photometrie',TS.map(t=>(mt?t.key+': ':'')+(t.l.approx?'Näherung aus Abstrahlwinkel '+t.l.beam+'° (keine LDT)':t.l.src==='ldt'?'LDT-Datei '+(t.l.fname||''):'Beispieldaten')).join(' · ')]];
