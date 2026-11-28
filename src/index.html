@@ -560,7 +560,7 @@ function drawPlan(target,tw,th,ts){
   const {c,r,l}=last,pad=34,s=Math.min((W-2*pad)/c.L,(H-2*pad)/c.B),ox=(W-c.L*s)/2,oy=(H-c.B*s)/2;
   if(!target)window._ptx={ox,oy,s,c};
   const cw=c.L*s/r.gx,ch=c.B*s/r.gy,mx=Math.max(...r.E),mn=Math.min(...r.E);
-  if(!target){$('lmin').textContent=fmt(mn)+' lx';$('lmax').textContent=fmt(mx)+' lx';$('legtxt').textContent='· Werte = Wartungswert auf '+fmt(c.hwp,2)+' m Höhe · '+(c.border>0?'weiß gestrichelt = Randzone '+fmt(c.border,2)+' m':'keine Randzone')+(desks.length?' · Rahmen = Arbeitsplatz (Tischfläche, grün erfüllt / rot nicht) · schwarz gepunktet = Umgebungsbereich 0,5 m um den Tisch (EN 12464-1)':'')}
+  if(!target){$('lmin').textContent=fmt(mn)+' lx';$('lmax').textContent=fmt(mx)+' lx';$('legtxt').textContent='· Werte = Wartungswert auf '+fmt(c.hwp,2)+' m Höhe · '+(c.border>0?'weiß gestrichelt = Randzone '+fmt(c.border,2)+' m':'keine Randzone')+(desks.length?' · Rahmen = Arbeitsplatz (Tischfläche, grün erfüllt / rot nicht) · schwarz gepunktet = Umgebungsbereich 0,5 m um den Tisch (EN 12464-1) · übrige Fläche innerhalb der Randzone = Nutzebene':'')}
   for(let j=0;j<r.gy;j++)for(let i=0;i<r.gx;i++){const v=r.E[j*r.gx+i],cc=col(mx>mn?(v-mn)/(mx-mn):.5);x.fillStyle=cc;
     const px=ox+i*cw,py=oy+(r.gy-1-j)*ch;x.fillRect(px,py,cw+.6,ch+.6);
     if(cw>30&&ch>16){x.fillStyle=lum(cc)>140?'#2c3036':'#fff';x.font=`${Math.min(12,cw/3.2)}px "Montserrat"`;x.textAlign='center';x.textBaseline='middle';x.fillText(Math.round(v),px+cw/2,py+ch/2)}}
