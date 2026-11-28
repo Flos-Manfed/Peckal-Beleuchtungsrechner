@@ -787,7 +787,7 @@ $('pdfshare').onclick=async()=>{const f=window._lastPdf;if(!f)return;try{await n
 
 
 /* ---------- freie Anordnung ---------- */
-const isPend=L=>!!L&&/suspen|pendel|pendant|sospens|h(ä|ae)ngeleuchte/i.test([L.name,L.url,L.fname,L.number&&ARTS.find(a=>a.code===L.number)?.m.sub].join(' '));
+const isPend=L=>!!L&&(/suspen|pendel|pendant|sospens|h(ä|ae)ngeleuchte|up ?(&|and|-)? ?down|updown|direct ?\/ ?indirect|direkt ?\/ ?indirekt/i.test([L.name,L.url,L.fname,L.number&&ARTS.find(a=>a.code===L.number)?.m.sub].join(' '))||(()=>{try{return integ(L).fu>0.05}catch(e){return false}})());
 const num=k=>parseFloat(String($(k).value).replace(',','.'));
 function syncLph(){const H=num('H'),p=mode==='free'&&tPend[sel]!=null?tPend[sel]:Math.max(0,num('pend')||0);if(document.activeElement!==$('lph'))$('lph').value=H>0?+(H-p).toFixed(2):''}
 $('lph').addEventListener('change',()=>{const H=num('H'),z=num('lph');if(H>0&&z>0){const p=+Math.max(0,H-z).toFixed(2);$('pend').value=p;if(mode==='free')tPend[sel]=p;else Object.keys(tPend).forEach(k=>delete tPend[k])}run()});
@@ -856,7 +856,7 @@ function run(){
   {const used=mode==='free'&&freePos.length?[...new Set(freePos.map(p=>p[2]))].map(id=>allLums().find(q=>q.id===id)).filter(Boolean):[l];
    const miss=used.filter(L=>isPend(L)&&(mode==='free'&&freePos.length?(tPend[L.id]??c.pend):c.pend)<=0),h=$('pendhint');
    $('lph').style.outline=miss.length?'2px solid #c0392b':'';h.hidden=!miss.length;
-   if(miss.length){h.innerHTML=`<b>Pendelleuchte${miss.length>1?'n':''} (${miss.map(L=>esc(L.name)).join(', ')}):</b> bitte die Leuchtenhöhe über Boden eingeben${mode==='free'?' – die Leuchte oben als „Aktive Leuchte“ wählen, dann Höhe eintragen':''}. Richtwert Esstisch: ca. 60 cm über der Tischplatte, also ca. 1,35 m.`;
+   if(miss.length){h.innerHTML=`<b>Pendelleuchte / Leuchte mit Licht nach oben (${miss.map(L=>esc(L.name)).join(', ')}):</b> bitte die Leuchtenhöhe über Boden eingeben${mode==='free'?' – die Leuchte oben als „Aktive Leuchte“ wählen, dann Höhe eintragen':''}. Richtwert Esstisch: ca. 60 cm über der Tischplatte, also ca. 1,35 m.`;
      msg.textContent='Berechnung angehalten: Für die Pendelleuchte fehlt die Leuchtenhöhe.';$('kpis').innerHTML='';if(document.activeElement!==$('lph'))$('lph').value='';$('restitle').textContent='Ergebnis – Leuchtenhöhe fehlt';if(mode!=='free'){last=null;try{drawPlan()}catch(e){}}return}}
   if(!(c.L>0&&c.B>0&&c.H>c.hwp&&c.H-c.pend>c.hwp+0.3)){msg.textContent='Raummaße prüfen: Leuchtenhöhe muss deutlich über der Nutzebene liegen.';return}
   let nx=+$('nx').value||1,ny=+$('ny').value||1,auto=null;
