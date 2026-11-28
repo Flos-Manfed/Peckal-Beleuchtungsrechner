@@ -46,6 +46,12 @@ button.pri{background:var(--accbg);border-color:var(--accbg);color:#26292e;width
 .f3{min-height:480px;background:radial-gradient(circle at 50% 30%,light-dark(#fff,#16224a),light-dark(#dfe4f0,#050b1e))}
 .f3 canvas{touch-action:none;cursor:grab}
 .fig.free canvas{touch-action:none;cursor:crosshair}
+.fig.desks canvas{touch-action:none}
+.dtab{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px}.dtab td,.dtab th{padding:3px 3px;text-align:left}.dtab input{margin:0;padding:6px 5px;width:100%;min-width:0}
+.dtab button{padding:5px 8px;margin:0}
+#calov{position:fixed;inset:0;background:rgba(20,22,26,.92);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:10px;color:#fff}
+#calov canvas{max-width:96vw;max-height:72vh;background:#fff;cursor:crosshair;touch-action:none;border-radius:6px}
+#calov p{margin:0;text-align:center;max-width:720px}
 .v3t{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap;right:10px}
 .v3t button{min-height:36px;padding:6px 10px;font-size:13px;background:color-mix(in srgb,var(--panel) 88%,transparent)}
 .v3t button.on{background:var(--band);color:#fff;border-color:var(--band)}
@@ -201,6 +207,18 @@ input[hidden]{display:none!important}
     <div class="row" id="manbox" hidden>
       <label>Leuchten längs<input id="nx" type="number" min="1" value="4"></label>
       <label>Leuchten quer<input id="ny" type="number" min="1" value="2"></label>
+    </div>
+    <div id="deskbox" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px">
+      <b>Arbeitsplätze / Schreibtische</b>
+      <p class="note" style="margin:4px 0 6px">Tischfläche = Bereich der Sehaufgabe (Soll Ēm oben). Rundherum 0,5 m Umgebungsbereich (bei 500 lx: Soll 300 lx). Tische im Grundriss <b>ziehen</b> zum Verschieben. Maße in m, X/Y = Tischmitte.</p>
+      <div id="desklist"></div>
+      <div class="flex"><button id="deskadd">+ Schreibtisch</button><button id="deskpend" disabled>Leuchte über jeden Tisch</button></div>
+      <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line)">
+        <b>Grundriss-Plan hinterlegen</b>
+        <p class="note" style="margin:4px 0 6px">PDF, JPG oder PNG laden, dann die beiden Raumecken (links oben, rechts unten) anklicken. Der Plan liegt dann unter der Berechnung.</p>
+        <div class="flex"><button id="ulbtn">Plan laden (PDF / Bild)</button><button id="uloff" hidden>Plan ausblenden</button><input id="ulfile" type="file" accept="application/pdf,image/*" hidden></div>
+        <div class="msg" id="ulmsg"></div>
+      </div>
     </div>
     <button class="pri" id="calc">Berechnen</button>
     <div class="msg" id="calcmsg"></div>
@@ -414,7 +432,7 @@ function autoLayout(c,l,req){
 }
 
 /* ---------- state & storage ---------- */
-let lib=[],sel=null,last=null,mode='auto',freePos=[],fSel=-1,tPend={};
+let lib=[],sel=null,last=null,mode='auto',freePos=[],fSel=-1,tPend={},desks=[],under=null,underImg=null,underOn=true;
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const saved=store.get('lr_lib');lib=Array.isArray(saved)?saved:[];
 const savedX=store.get('lr_extra');let extra=Array.isArray(savedX)?savedX:[];
@@ -491,8 +509,8 @@ function roomNote(){const r=ROOMS[+$('rtype').value]||ROOMS[0];$('rnote').textCo
 function applyRoom(){const r=ROOMS[+$('rtype').value];roomNote();$('Em').value=r[1];$('UGR').value=r[2]??'';$('Uo').value=r[3];$('Ra').value=r[4]}
 $('rtype').onchange=()=>{applyRoom();run()};
 const inp=store.get('lr_inp');
-if(inp){if(inp.rtype!=null)$('rtype').value=inp.rtype;FIELDS.forEach(k=>{if(inp[k]!=null)$(k).value=inp[k]});mode=inp.mode||'auto';sel=inp.sel||null;freePos=Array.isArray(inp.free)?inp.free:[];tPend=inp.tpend&&typeof inp.tpend==='object'?inp.tpend:{};if(inp.snap)$('snap').value=inp.snap;roomNote()}else applyRoom();
-function saveInp(){const o={rtype:$('rtype').value,mode,sel,free:freePos,tpend:tPend,snap:$('snap').value};FIELDS.forEach(k=>o[k]=$(k).value);store.set('lr_inp',o)}
+if(inp){if(inp.rtype!=null)$('rtype').value=inp.rtype;FIELDS.forEach(k=>{if(inp[k]!=null)$(k).value=inp[k]});mode=inp.mode||'auto';sel=inp.sel||null;freePos=Array.isArray(inp.free)?inp.free:[];tPend=inp.tpend&&typeof inp.tpend==='object'?inp.tpend:{};desks=Array.isArray(inp.desks)?inp.desks.filter(d=>d&&d.w>0&&d.d>0):[];underOn=inp.underOn!==false;if(inp.snap)$('snap').value=inp.snap;roomNote()}else applyRoom();
+function saveInp(){const o={rtype:$('rtype').value,mode,sel,free:freePos,tpend:tPend,snap:$('snap').value,desks,underOn};FIELDS.forEach(k=>o[k]=$(k).value);store.set('lr_inp',o)}
 
 function setMode(m){if(m==='free'&&!freePos.length&&last)freePos=last.r.pos.map(p=>[+p[0].toFixed(3),+p[1].toFixed(3),sel]);mode=m;[...$('mode').children].forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('manbox').hidden=m!=='man';$('freebox').hidden=m!=='free';$('planfig').classList.toggle('free',m==='free');if(m!=='free')fSel=-1;freeUI()}
 $('mode').onclick=e=>{const b=e.target.closest('button');if(b){setMode(b.dataset.m);run()}};
@@ -544,9 +562,18 @@ function drawPlan(target,tw,th,ts){
   for(let j=0;j<r.gy;j++)for(let i=0;i<r.gx;i++){const v=r.E[j*r.gx+i],cc=col(mx>mn?(v-mn)/(mx-mn):.5);x.fillStyle=cc;
     const px=ox+i*cw,py=oy+(r.gy-1-j)*ch;x.fillRect(px,py,cw+.6,ch+.6);
     if(cw>30&&ch>16){x.fillStyle=lum(cc)>140?'#2c3036':'#fff';x.font=`${Math.min(12,cw/3.2)}px "Montserrat"`;x.textAlign='center';x.textBaseline='middle';x.fillText(Math.round(v),px+cw/2,py+ch/2)}}
+  if(underImg&&underOn){x.save();x.globalAlpha=0.9;x.globalCompositeOperation='multiply';x.drawImage(underImg,ox,oy,c.L*s,c.B*s);x.restore()}
   x.strokeStyle=ink;x.lineWidth=2;x.strokeRect(ox,oy,c.L*s,c.B*s);
-  if(c.border>0){x.setLineDash([5,4]);x.lineWidth=1;x.strokeStyle='rgba(255,255,255,.9)';x.strokeRect(ox+c.border*s,oy+c.border*s,(c.L-2*c.border)*s,(c.B-2*c.border)*s);x.setLineDash([])}
+  if(c.border>0&&!desks.length){x.setLineDash([5,4]);x.lineWidth=1;x.strokeStyle='rgba(255,255,255,.9)';x.strokeRect(ox+c.border*s,oy+c.border*s,(c.L-2*c.border)*s,(c.B-2*c.border)*s);x.setLineDash([])}
   const mt=multi(r);
+  if(desks.length){const D=last.d;x.save();
+    desks.forEach((d,i)=>{const R=deskRect(d,c),q=D&&D.desks[i];
+      x.setLineDash([4,4]);x.lineWidth=1.2;x.strokeStyle='rgba(44,48,54,.75)';x.strokeRect(ox+(R.x0-SURR)*s,oy+(c.B-R.y1-SURR)*s,(R.x1-R.x0+2*SURR)*s,(R.y1-R.y0+2*SURR)*s);x.setLineDash([]);
+      x.fillStyle='rgba(255,255,255,.28)';x.fillRect(ox+R.x0*s,oy+(c.B-R.y1)*s,(R.x1-R.x0)*s,(R.y1-R.y0)*s);
+      x.lineWidth=2.5;x.strokeStyle=q?(q.ok?'#0a8a5f':'#d1293d'):'#3d424a';x.strokeRect(ox+R.x0*s,oy+(c.B-R.y1)*s,(R.x1-R.x0)*s,(R.y1-R.y0)*s);
+      if(q){const tx=ox+(R.x0+R.x1)/2*s,ty=oy+(c.B-(R.y0+R.y1)/2)*s,lab=`AP${i+1}: ${fmt(q.Em)} lx`;x.font='600 11px "Montserrat"';const tw=x.measureText(lab).width+8;
+        x.fillStyle='rgba(255,255,255,.92)';x.fillRect(tx-tw/2,ty+6,tw,16);x.fillStyle=q.ok?'#0a8a5f':'#d1293d';x.textAlign='center';x.textBaseline='middle';x.fillText(lab,tx,ty+14)}});
+    x.restore()}
   r.pos.forEach(([lx,ly,ti],li)=>{const L=(r.lz&&r.lz[li]&&r.lz[li].l)||l,Lm=Math.max(.06,(L.len||L.lumL||150)/1000),Bm=Math.max(.06,(L.wid||L.lumW||0)/1000||Lm),round=!(L.wid||L.lumW);
     const px=ox+lx*s,py=oy+(c.B-ly)*s;x.fillStyle=mt&&ti>0?['#fff','#ffe2a8','#cfe6ff','#d8f3dc','#f6d5e5'][ti%5]:'#fff';x.strokeStyle='#3d424a';x.lineWidth=2;
     if(!target&&r.free&&li===fSel){x.save();x.strokeStyle='#e0a030';x.lineWidth=4;x.beginPath();x.arc(px,py,Math.max(14,Lm*s/2+6),0,7);x.stroke();x.restore()}
@@ -612,6 +639,8 @@ function build3d(){
   const tex=new THREE.CanvasTexture(tc);tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearFilter;
   const wp=new THREE.Mesh(new THREE.PlaneGeometry(c.L,c.B),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,transparent:true,opacity:.93}));
   wp.rotation.x=-Math.PI/2;wp.position.y=c.hwp;g.add(wp);
+  if(desks.length){const dm=new THREE.LineBasicMaterial({color:0x2c3036});desks.forEach(d=>{const R=deskRect(d,c),w=R.x1-R.x0,b=R.y1-R.y0;if(w<=0||b<=0)return;
+    const e=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w,c.hwp,b)),dm);e.position.set((R.x0+R.x1)/2-c.L/2,c.hwp/2+0.003,(R.y0+R.y1)/2-c.B/2);g.add(e)})}
   if(c.border>0&&c.border*2<Math.min(c.L,c.B)){const bx=c.L/2-c.border,bz=c.B/2-c.border,y=c.hwp+0.004;
     const geo=new THREE.BufferGeometry().setFromPoints([[-bx,-bz],[bx,-bz],[bx,bz],[-bx,bz],[-bx,-bz]].map(([a,b])=>new THREE.Vector3(a,y,b)));
     const bl=new THREE.Line(geo,new THREE.LineDashedMaterial({color:0xffffff,dashSize:.15,gapSize:.1}));bl.computeLineDistances();g.add(bl)}
@@ -651,7 +680,7 @@ function exportImg(){
   x.fillText(fit(`${ROOMS[+$('rtype').value][0]} · ${fmt(c.L,2)} × ${fmt(c.B,2)} × ${fmt(c.H,2)} m`,TW),40,104);
   x.fillText(fit(lumLine(r),TW),40,134);
   x.fillStyle='#e8aa3e';x.font='600 22px "Montserrat",sans-serif';
-  x.fillText(fit(`Ēm ${fmt(r.Em)} lx (Soll ${req.Em}) · U₀ ${fmt(r.Uo,2)} · UGR ${u==null?'n. b.':'≈ '+fmt(u,1)} · ${fmt(powerOf(r)/(c.L*c.B),1)} W/m²`,TW),40,164-6);
+  x.fillText(fit(last.d?`Arbeitsplätze Ēm ${fmt(last.d.task.Em)} lx (Soll ${req.Em}) · Umgebung ${last.d.sur?fmt(last.d.sur.Em):'–'} lx · ${fmt(powerOf(r)/(c.L*c.B),1)} W/m²`:`Ēm ${fmt(r.Em)} lx (Soll ${req.Em}) · U₀ ${fmt(r.Uo,2)} · UGR ${u==null?'n. b.':'≈ '+fmt(u,1)} · ${fmt(powerOf(r)/(c.L*c.B),1)} W/m²`,TW),40,164-6);
   x.fillStyle=view==='3d'?'#f2f2f0':'#ffffff';x.fillRect(0,head,W,ih);
   x.drawImage(src,0,head,W,ih);
   x.font='18px "Montserrat",sans-serif';
@@ -710,7 +739,9 @@ async function exportPDF(){
   /* Ergebnis-Kacheln */
   h2('Ergebnis');
   const TS=tsum(r),mt=TS.length>1,P=powerOf(r),A=c.L*c.B,cris=(TS.length?TS:[{l}]).map(t=>parseFloat(String(t.l.cri).replace(/[^\d.]/g,''))),cri=cris.some(v=>!Number.isFinite(v))?NaN:Math.min(...cris);
-  const tiles=[[fmt(r.Em)+' lx','Ēm Wartungswert · Soll '+req.Em+' lx',r.Em>=req.Em],[fmt(r.Uo,2),'Gleichmäßigkeit U₀ · Soll ≥ '+req.Uo,r.Uo>=req.Uo],
+  const D=last.d;
+  const tiles=[...(D?[[fmt(D.task.Em)+' lx','Arbeitsplätze Ēm · Soll '+req.Em+' lx',D.desks.every(q=>q.Em>=req.Em)],[fmt(Math.min(...D.desks.map(q=>q.Uo)),2),'U₀ Arbeitsplätze · Soll ≥ '+req.Uo,D.desks.every(q=>q.Uo>=req.Uo)]]:
+    [[fmt(r.Em)+' lx','Ēm Wartungswert · Soll '+req.Em+' lx',r.Em>=req.Em],[fmt(r.Uo,2),'Gleichmäßigkeit U₀ · Soll ≥ '+req.Uo,r.Uo>=req.Uo]]),
     [u==null?(r.types.some(T=>T.l.approx)?'LDT nötig':'–'):'≈ '+fmt(u,1),req.UGR==null?'UGR · keine Anforderung':'UGR · Soll ≤ '+req.UGR,u==null||req.UGR==null?null:u<=req.UGR],
     [Number.isFinite(cri)?fmt(cri):'–','Farbwiedergabe Ra · Soll ≥ '+req.Ra,Number.isFinite(cri)?cri>=req.Ra:null],
     [r.N+' Stk.',fmt(P/A,1)+' W/m² · '+fmt(P)+' W',null]];
@@ -720,6 +751,8 @@ async function exportPDF(){
     txt(fit(v,tw-6,15,600),tx+3,y+10,15,600,st==null?ink:st?ok:bad);
     lines(lab,tw-6,6.8,400).slice(0,2).forEach((ln,j)=>txt(ln,tx+3,y+15.5+j*3.2,6.8,400,mute))});
   y+=27;
+  if(D&&D.sur){[[`Umgebungsbereich (${fmt(SURR,2)} m um die Tische): Ēm ${fmt(D.sur.Em)} lx · U₀ ${fmt(D.sur.Uo,2)} · Soll ${D.surReq} lx / U₀ 0,40`,D.sur.ok],[`Hintergrund ganzer Raum: Ēm ${fmt(r.Em)} lx · Soll ≥ ${D.bgReq} lx`,r.Em>=D.bgReq]].forEach(([t,okk])=>{
+    tiles.push([t,t.split(':')[0],okk,true]);txt(t,14,y,8.5,500,okk?ok:bad);y+=5});y+=2}
   const fails=tiles.filter(t=>t[2]===false).map(t=>t[1].split(' · ')[0]);
   x.fillStyle=fails.length?bad:ok;x.beginPath();x.arc(X(15.6),X(y-1.2),X(1.4),0,7);x.fill();
   txt(fails.length?'Nicht erfüllt: '+fails.join(', '):'Alle geprüften Anforderungen sind erfüllt.',19,y,9.5,500,fails.length?bad:ok);y+=8;
@@ -729,7 +762,7 @@ async function exportPDF(){
   x.drawImage(planCv,X(14),X(y),X(182),X(ph));y+=ph+3;
   const g=x.createLinearGradient(X(14),0,X(74),0);STOPS.forEach((st,i)=>g.addColorStop(i/(STOPS.length-1),`rgb(${st})`));
   x.fillStyle=g;x.fillRect(X(14),X(y),X(60),X(2.6));
-  txt(`${fmt(Math.min(...r.E))} – ${fmt(Math.max(...r.E))} lx · Leuchten weiß markiert · gestrichelt = Randzone ${fmt(c.border,2)} m`,77,y+2.3,7.5,400,mute);y+=9;
+  txt(`${fmt(Math.min(...r.E))} – ${fmt(Math.max(...r.E))} lx · Leuchten weiß markiert · `+(D?`Rahmen = Arbeitsplätze (grün erfüllt / rot nicht), gestrichelt = Umgebungsbereich ${fmt(SURR,2)} m`:`gestrichelt = Randzone ${fmt(c.border,2)} m`),77,y+2.3,7.5,400,mute);y+=9;
   /* Leuchte kompakt */
   h2('Leuchte und Anordnung');
   const kv=[];
@@ -792,6 +825,60 @@ const num=k=>parseFloat(String($(k).value).replace(',','.'));
 function syncLph(){const H=num('H'),p=mode==='free'&&tPend[sel]!=null?tPend[sel]:Math.max(0,num('pend')||0);if(document.activeElement!==$('lph'))$('lph').value=H>0?+(H-p).toFixed(2):''}
 $('lph').addEventListener('change',()=>{const H=num('H'),z=num('lph');if(H>0&&z>0){const p=+Math.max(0,H-z).toFixed(2);$('pend').value=p;if(mode==='free')tPend[sel]=p;else Object.keys(tPend).forEach(k=>delete tPend[k])}run()});
 $('pend').addEventListener('change',()=>{if(mode==='free')tPend[sel]=Math.max(0,num('pend')||0)});
+const SURR=0.5;
+const deskRect=(d,c)=>{const w=d.r?d.d:d.w,h=d.r?d.w:d.d;return {x0:Math.max(0,d.x-w/2),x1:Math.min(c.L,d.x+w/2),y0:Math.max(0,d.y-h/2),y1:Math.min(c.B,d.y+h/2)}};
+const surrReq=e=>e>=750?500:e>=500?300:e>=300?200:e;
+function pointE(c,r,px,py){let E=0;for(let k=0;k<r.pos.length;k++){const [lx,ly]=r.pos[k],q=r.lz[k],hh=q.h,dx=px-lx,dy=py-ly,d2=dx*dx+dy*dy+hh*hh,d=Math.sqrt(d2);
+  E+=cd(q.l,Math.atan2(dy,dx)*deg-c.rot,Math.acos(hh/d)*deg)*(hh/d)/d2}return (E+r.Eind)*c.mf}
+function deskEval(c,r,req){if(!desks.length||!r||!r.N)return null;const inAny=(px,py)=>desks.some(d=>{const R=deskRect(d,c);return px>=R.x0&&px<=R.x1&&py>=R.y0&&py<=R.y1});
+  const st=()=>({s:0,n:0,mn:Infinity,mx:0}),add=(o,v)=>{o.s+=v;o.n++;o.mn=Math.min(o.mn,v);o.mx=Math.max(o.mx,v)},fin=o=>o.n?{Em:o.s/o.n,Emin:o.mn,Emax:o.mx,Uo:o.mn/(o.s/o.n||1)}:null;
+  const all=st(),sur=st(),out={desks:[]};
+  desks.forEach(d=>{const R=deskRect(d,c),o=st(),nx=Math.max(3,Math.min(24,Math.ceil((R.x1-R.x0)/0.1))),ny=Math.max(3,Math.min(24,Math.ceil((R.y1-R.y0)/0.1)));
+    for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const v=pointE(c,r,R.x0+(i+.5)*(R.x1-R.x0)/nx,R.y0+(j+.5)*(R.y1-R.y0)/ny);add(o,v);add(all,v)}
+    const f=fin(o);f.ok=f.Em>=req.Em&&f.Uo>=req.Uo;out.desks.push(f);
+    const X0=Math.max(0,R.x0-SURR),X1=Math.min(c.L,R.x1+SURR),Y0=Math.max(0,R.y0-SURR),Y1=Math.min(c.B,R.y1+SURR),sx=Math.max(4,Math.min(30,Math.ceil((X1-X0)/0.15))),sy=Math.max(4,Math.min(30,Math.ceil((Y1-Y0)/0.15)));
+    for(let i=0;i<sx;i++)for(let j=0;j<sy;j++){const px=X0+(i+.5)*(X1-X0)/sx,py=Y0+(j+.5)*(Y1-Y0)/sy;if(!inAny(px,py))add(sur,pointE(c,r,px,py))}});
+  out.task=fin(all);out.sur=fin(sur);out.surReq=surrReq(req.Em);out.bgReq=Math.round(out.surReq/3);
+  out.task.ok=out.desks.every(q=>q.ok);if(out.sur)out.sur.ok=out.sur.Em>=out.surReq&&out.sur.Uo>=0.4;return out}
+function renderDesks(){const box=$('desklist');$('deskpend').disabled=!desks.length;
+  if(box.contains(document.activeElement)&&box._n===desks.length){return}
+  box._n=desks.length;
+  box.innerHTML=desks.length?'<table class="dtab"><thead><tr><th></th><th>X</th><th>Y</th><th>Breite</th><th>Tiefe</th><th></th></tr></thead><tbody>'+desks.map((d,i)=>
+    `<tr data-i="${i}"><td><b>AP${i+1}</b></td>${['x','y','w','d'].map(k=>`<td><input data-k="${k}" type="number" step="0.05" min="0" value="${+(+d[k]).toFixed(2)}"></td>`).join('')}<td style="white-space:nowrap"><button data-a="rot" title="Tisch um 90° drehen">↻</button> <button data-a="del" title="Tisch entfernen">✕</button></td></tr>`).join('')+'</tbody></table>':'<p class="note" style="margin:0 0 6px">Noch keine Schreibtische – dann gilt das Soll für den ganzen Raum.</p>';
+  $('planfig').classList.toggle('desks',!!desks.length)}
+$('desklist').addEventListener('change',e=>{const t=e.target.closest('[data-k]');if(!t)return;const i=+t.closest('[data-i]').dataset.i,v=parseFloat(String(t.value).replace(',','.'));if(Number.isFinite(v)&&v>=0&&desks[i]){desks[i][t.dataset.k]=(t.dataset.k==='w'||t.dataset.k==='d')?Math.max(0.2,v):v;run()}});
+$('desklist').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=+b.closest('[data-i]').dataset.i;if(b.dataset.a==='del')desks.splice(i,1);else desks[i].r=!desks[i].r;$('desklist')._n=-1;run()});
+$('deskadd').onclick=()=>{const c=readCfg(),n=desks.length;const w=1.6,d=0.8;const x=Math.min(c.L-w/2,Math.max(w/2,c.L/2+(n%3-1)*Math.min(2.2,c.L/3))),y=Math.min(c.B-d/2,Math.max(d/2,c.B/2+(Math.floor(n/3)%3-1)*Math.min(1.8,c.B/3)));
+  desks.push({x:+x.toFixed(2),y:+y.toFixed(2),w,d,r:false});$('desklist')._n=-1;run()};
+$('deskpend').onclick=()=>{if(!desks.length)return;const c=readCfg();freePos=desks.map(d=>[d.x,d.y,sel]);fSel=-1;
+  const d0=desks[0],long=(d0.r?d0.d:d0.w)>=(d0.r?d0.w:d0.d);$('rot').value=long?'0':'90';setMode('free');run()};
+/* Plan hinterlegen */
+const ulMsg=t=>{$('ulmsg').textContent=t};
+function setUnder(src){under=src;underImg=null;$('uloff').hidden=!src;if(!src){drawPlan();return}const im=new Image();im.onload=()=>{underImg=im;drawPlan();try{if(view==='3d')build3d()}catch(e){}};im.src=src}
+{try{const u=localStorage.getItem('lr_under');if(u)setUnder(u)}catch(e){}$('uloff').textContent=underOn?'Plan ausblenden':'Plan einblenden'}
+$('uloff').onclick=()=>{underOn=!underOn;$('uloff').textContent=underOn?'Plan ausblenden':'Plan einblenden';saveInp();drawPlan()};
+$('ulbtn').onclick=()=>$('ulfile').click();
+async function loadPdfJs(){if(window.pdfjsLib)return window.pdfjsLib;await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return window.pdfjsLib}
+$('ulfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let cv;
+  try{if(/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name)){ulMsg('PDF wird gelesen …');const lib=await loadPdfJs(),doc=await lib.getDocument({data:await f.arrayBuffer()}).promise,pg=await doc.getPage(1),v0=pg.getViewport({scale:1}),sc=Math.min(4,2400/Math.max(v0.width,v0.height)),vp=pg.getViewport({scale:sc});
+      cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);await pg.render({canvasContext:cx,viewport:vp}).promise;if(doc.numPages>1)ulMsg(`PDF hat ${doc.numPages} Seiten, Seite 1 wird verwendet.`);else ulMsg('')}
+    else{const url=URL.createObjectURL(f),im=await loadImg(url);URL.revokeObjectURL(url);if(!im)throw new Error('Bild');cv=document.createElement('canvas');const k=Math.min(1,2400/Math.max(im.width,im.height));cv.width=im.width*k;cv.height=im.height*k;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);ulMsg('')}}
+  catch(err){ulMsg('Datei konnte nicht gelesen werden'+(/pdf/i.test(f.name)?' (PDF-Leser nicht erreichbar – Internetverbindung prüfen, oder den Plan als JPG/PNG laden).':'.'));return}
+  calibrate(cv)};
+function calibrate(src){const ov=document.createElement('div');ov.id='calov';const c=readCfg();
+  ov.innerHTML=`<p id="calt"><b>1. Klick:</b> linke obere Raumecke (${fmt(c.L,2)} × ${fmt(c.B,2)} m Raum)</p><canvas></canvas><div class="flex"><button id="calall">Ganzes Blatt = Raum</button><button id="calno">Abbrechen</button></div>`;
+  document.body.appendChild(ov);const cv=ov.querySelector('canvas');cv.width=src.width;cv.height=src.height;const x=cv.getContext('2d');let pts=[];
+  const draw=(m)=>{x.drawImage(src,0,0);x.strokeStyle='#e0a030';x.lineWidth=Math.max(3,src.width/400);const a=pts[0],b=m||pts[1];
+    if(a){x.beginPath();x.arc(a[0],a[1],x.lineWidth*3,0,7);x.stroke()}if(a&&b){x.fillStyle='rgba(224,160,48,.18)';x.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);x.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1])}};draw();
+  const at=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)*cv.width/b.width,(e.clientY-b.top)*cv.height/b.height]};
+  const done=(x0,y0,x1,y1)=>{ov.remove();const w=Math.abs(x1-x0),h=Math.abs(y1-y0);if(w<10||h<10){ulMsg('Ausschnitt zu klein, bitte nochmals laden.');return}
+    const k=Math.min(1,1600/Math.max(w,h)),o=document.createElement('canvas');o.width=Math.round(w*k);o.height=Math.round(h*k);o.getContext('2d').drawImage(src,Math.min(x0,x1),Math.min(y0,y1),w,h,0,0,o.width,o.height);
+    const url=o.toDataURL('image/jpeg',0.82);underOn=true;$('uloff').textContent='Plan ausblenden';setUnder(url);let saved=false;try{localStorage.setItem('lr_under',url);saved=true}catch(e){}
+    ulMsg('Plan hinterlegt.'+(saved?'':' (Zu groß zum dauerhaften Speichern – bleibt bis zum Neuladen.)'));saveInp();$('planfig').scrollIntoView({behavior:'smooth',block:'center'})};
+  cv.addEventListener('pointermove',e=>{if(pts.length===1)draw(at(e))});
+  cv.addEventListener('pointerdown',e=>{pts.push(at(e));if(pts.length===1){ov.querySelector('#calt').innerHTML='<b>2. Klick:</b> rechte untere Raumecke';draw()}else{const [a,b]=pts;done(a[0],a[1],b[0],b[1])}});
+  ov.querySelector('#calall').onclick=()=>done(0,0,src.width,src.height);ov.querySelector('#calno').onclick=()=>ov.remove()}
 const LET='ABCDEFGHIJ';
 function tsum(r){return (r.types||[]).map((T,i)=>({key:T.key||LET[i],l:T.l,pend:T.pend,z:r.lz&&r.lz.find((q,k)=>r.pos[k][2]===i)?.z,n:r.pos.filter(p=>p[2]===i).length})).filter(t=>t.n>0)}
 const lmOf=L=>L.flux*L.lorl/100;
@@ -821,17 +908,25 @@ function planToRoom(e){const t=window._ptx;if(!t)return null;const b=$('plan').g
   return {x:(mx-t.ox)/t.s,y:t.c.B-(my-t.oy)/t.s,mx,my}}
 function hitLum(p){const t=window._ptx;let best=-1,bd=22;freePos.forEach(([x,y],i)=>{const d=Math.hypot((x-p.x)*t.s,(y-p.y)*t.s);if(d<bd){bd=d;best=i}});return best}
 let drag=null,lastTap={i:-1,t:0},rafQ=0;
-function quick(){if(rafQ)return;rafQ=requestAnimationFrame(()=>{rafQ=0;if(!last)return;const {c,l}=last;const ft=freeTypes(c);last.r=evaluate(c,l,0,0,30,ft.custom,ft.types);drawPlan();freeUI()})}
+function quick(){if(rafQ)return;rafQ=requestAnimationFrame(()=>{rafQ=0;if(!last)return;const {c,l}=last;const ft=freeTypes(c);last.r=evaluate(c,l,0,0,30,ft.custom,ft.types);last.d=deskEval(c,last.r,last.req);drawPlan();freeUI()})}
 const pc=$('plan');
-pc.addEventListener('pointerdown',e=>{if(mode!=='free'||!last)return;const p=planToRoom(e);if(!p)return;const c=last.c;
-  const i=hitLum(p),now=Date.now();
+let dDrag=null;
+const hitDesk=(p,c)=>{for(let i=desks.length-1;i>=0;i--){const R=deskRect(desks[i],c);if(p.x>=R.x0&&p.x<=R.x1&&p.y>=R.y0&&p.y<=R.y1)return i}return -1};
+pc.addEventListener('pointerdown',e=>{if(!last)return;const p=planToRoom(e);if(!p)return;const c=last.c;
+  const di=hitDesk(p,c),li=mode==='free'?hitLum(p):-1;
+  if(di>=0&&li<0){dDrag={i:di,dx:desks[di].x-p.x,dy:desks[di].y-p.y,moved:false};pc.setPointerCapture(e.pointerId);return}
+  if(mode!=='free')return;
+  const i=li,now=Date.now();
   if(i>=0){if(lastTap.i===i&&now-lastTap.t<350){freePos.splice(i,1);fSel=-1;lastTap={i:-1,t:0};run();return}
     lastTap={i,t:now};fSel=i;drag={i,moved:false};pc.setPointerCapture(e.pointerId);quick();return}
   if(p.x<0||p.y<0||p.x>c.L||p.y>c.B)return;
   freePos.push([+snapV(p.x).toFixed(3),+snapV(p.y).toFixed(3),sel]);fSel=freePos.length-1;lastTap={i:fSel,t:now};run()});
-pc.addEventListener('pointermove',e=>{if(!drag||!last)return;const p=planToRoom(e),c=last.c;drag.moved=true;
+pc.addEventListener('pointermove',e=>{if(dDrag&&last){const p=planToRoom(e),c=last.c,d=desks[dDrag.i];if(!p||!d)return;dDrag.moved=true;
+    d.x=+Math.min(c.L,Math.max(0,snapV(p.x+dDrag.dx))).toFixed(2);d.y=+Math.min(c.B,Math.max(0,snapV(p.y+dDrag.dy))).toFixed(2);
+    if(!rafQ)rafQ=requestAnimationFrame(()=>{rafQ=0;if(!last)return;last.d=deskEval(last.c,last.r,last.req);drawPlan()});return}
+  if(!drag||!last)return;const p=planToRoom(e),c=last.c;drag.moved=true;
   freePos[drag.i]=[+Math.min(c.L,Math.max(0,snapV(p.x))).toFixed(3),+Math.min(c.B,Math.max(0,snapV(p.y))).toFixed(3),freePos[drag.i][2]];quick()});
-const endDrag=()=>{if(!drag)return;const m=drag.moved;drag=null;if(m)run()};
+const endDrag=()=>{if(dDrag){const m=dDrag.moved;dDrag=null;if(m){$('desklist')._n=-1;run()}return}if(!drag)return;const m=drag.moved;drag=null;if(m)run()};
 pc.addEventListener('pointerup',endDrag);pc.addEventListener('pointercancel',endDrag);
 pc.tabIndex=0;pc.addEventListener('keydown',e=>{if(mode!=='free'||fSel<0)return;const st=+$('snap').value||0.05,c=last&&last.c;if(!c)return;
   const mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,st],ArrowDown:[0,-st]}[e.key];
@@ -867,20 +962,26 @@ function run(){
   if(mode==='free'&&!freePos.length){msg.textContent='Keine Leuchten im Raum: in den Grundriss tippen, um Leuchten zu setzen.'}
   const ft=mode==='free'?freeTypes(c):null;
   if(ft&&ft.types.some(T=>c.H-T.pend<=c.hwp+0.1)){msg.textContent='Eine Abhängung ist zu groß: die Leuchte hängt unter oder knapp über der Nutzebene.'}
-  const r=ft?evaluate(c,l,0,0,60,ft.custom,ft.types):evaluate(c,l,nx,ny,60),u=!r.N||r.types.some(T=>T.l.approx)?null:ugr(c,l,r);last={c,r,l,req,u};
+  const r=ft?evaluate(c,l,0,0,60,ft.custom,ft.types):evaluate(c,l,nx,ny,60),u=!r.N||r.types.some(T=>T.l.approx)?null:ugr(c,l,r);last={c,r,l,req,u};const D=last.d=deskEval(c,r,req);renderDesks();
   const TS=tsum(r),mt=TS.length>1,lm=l.flux*l.lorl/100,P=r.lz.reduce((s,q)=>s+(+q.l.watt||0),0),A=c.L*c.B;
   const cris=(TS.length?TS:[{l}]).map(t=>parseFloat(String(t.l.cri).replace(/[^\d.]/g,''))),cri=cris.some(v=>!Number.isFinite(v))?NaN:Math.min(...cris);
   const chk=(ok)=>ok==null?'':ok?'ok':'bad';
-  const k=[[fmt(r.Em)+' lx','Ēm (Soll '+req.Em+')',chk(r.Em>=req.Em)],[fmt(r.Uo,2),'U₀ (Soll ≥ '+req.Uo+')',chk(r.Uo>=req.Uo)],
+  const k=D?[[fmt(D.task.Em)+' lx','Arbeitsplatz Ēm (Soll '+req.Em+')',chk(D.task.Em>=req.Em&&D.desks.every(q=>q.Em>=req.Em))],[fmt(Math.min(...D.desks.map(q=>q.Uo)),2),'U₀ Arbeitsplatz (Soll ≥ '+req.Uo+')',chk(D.desks.every(q=>q.Uo>=req.Uo))],
+      ...(D.sur?[[fmt(D.sur.Em)+' lx','Umgebung Ēm (Soll '+D.surReq+', U₀ '+fmt(D.sur.Uo,2)+')',chk(D.sur.ok)]]:[]),[fmt(r.Em)+' lx','Raum Ēm (Hintergrund ≥ '+D.bgReq+')',chk(r.Em>=D.bgReq)]]:
+    [[fmt(r.Em)+' lx','Ēm (Soll '+req.Em+')',chk(r.Em>=req.Em)],[fmt(r.Uo,2),'U₀ (Soll ≥ '+req.Uo+')',chk(r.Uo>=req.Uo)]];
+  k.push(
     [u==null?(r.types.some(T=>T.l.approx)?'LDT nötig':'–'):'≈ '+fmt(u,1),req.UGR==null?'UGR (keine Anforderung)':'UGR (Soll ≤ '+req.UGR+')',u==null||req.UGR==null?'':chk(u<=req.UGR)],[Number.isFinite(cri)?fmt(cri):'–','Ra (Soll ≥ '+req.Ra+')',Number.isFinite(cri)?chk(cri>=req.Ra):''],
-    [r.N+' Stk.',mt?TS.map(t=>t.n+'× '+t.key).join(' + '):r.free?'frei angeordnet':nx+' × '+ny+' Leuchten',''],[fmt(P/A,1)+' W/m²',fmt(P/A/(r.Em/100),2)+' W/m²/100 lx','']];
+    [r.N+' Stk.',mt?TS.map(t=>t.n+'× '+t.key).join(' + '):r.free?'frei angeordnet':nx+' × '+ny+' Leuchten',''],[fmt(P/A,1)+' W/m²',fmt(P/A/(r.Em/100),2)+' W/m²/100 lx','']);
   $('kpis').innerHTML=k.map(([b,s,cl])=>`<div class="kpi ${cl}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
   $('restitle').textContent=mt?`${$('proj').value||'Ergebnis'}: ${TS.map(t=>t.n+' × '+t.l.name).join(' + ')}`:`${$('proj').value||'Ergebnis'}: ${r.N} × ${(TS[0]||{l}).l.name}`;
   const rows=[['Projekt',$('proj').value],['Bearbeiter',$('author').value],['Raumtyp',ROOMS[+$('rtype').value][0]],
    ['Raum',`${fmt(c.L,2)} × ${fmt(c.B,2)} m, Höhe ${fmt(c.H,2)} m, Fläche ${fmt(A,1)} m²`],['Nutzebene / Randzone',`${fmt(c.hwp,2)} m / ${fmt(c.border,2)} m`],
    ['Reflexionsgrade D/W/B',`${c.rc} / ${c.rw} / ${c.rf}`],['Wartungsfaktor',c.mf],
    ...(mt?TS.map(t=>[`Typ ${t.key}`,`${t.n} × ${t.l.manufacturer} · ${t.l.name}${t.l.number?' · '+t.l.number:''} · ${fmt(lmOf(t.l))} lm · ${fmt(t.l.watt,1)} W · Lichtpunkt ${fmt(t.z,2)} m`]):(()=>{const L=(TS[0]||{l}).l,zz=TS[0]?TS[0].z:r.z;return [['Leuchte',`${L.manufacturer} · ${L.name}`],['Artikelnummer',L.number||'–'],['Lichtstrom je Leuchte',fmt(lmOf(L))+' lm'],['Leistung je Leuchte',fmt(L.watt,1)+' W'],['Lichtpunkthöhe',fmt(zz,2)+' m (Abhängung '+fmt(c.H-zz,2)+' m)']]})()),['Anordnung',r.free?`${r.N} Stk., frei angeordnet`:`${nx} × ${ny} = ${r.N} Stk., Abstand ${fmt(c.L/nx,2)} × ${fmt(c.B/ny,2)} m`],...(r.free?[['Positionen x / y (m)',r.pos.map((p,i)=>`${mt?r.types[p[2]].key:''}${i+1}: ${fmt(p[0],2)} / ${fmt(p[1],2)}`).join(' · ')]]:[]),
-   ['Ēm Wartungswert',fmt(r.Em)+' lx (Soll '+req.Em+' lx)'],['Emin / Emax',fmt(r.Emin)+' / '+fmt(r.Emax)+' lx'],['U₀ = Emin/Ēm',fmt(r.Uo,2)+' (Soll ≥ '+req.Uo+')'],
+   ...(D?[...D.desks.map((q,i)=>{const d=desks[i];return [`Arbeitsplatz AP${i+1}`,`${fmt(d.r?d.d:d.w,2)} × ${fmt(d.r?d.w:d.d,2)} m bei x ${fmt(d.x,2)} / y ${fmt(d.y,2)} m · Ēm ${fmt(q.Em)} lx · Emin ${fmt(q.Emin)} lx · U₀ ${fmt(q.Uo,2)} · ${q.ok?'erfüllt':'nicht erfüllt'} (Soll ${req.Em} lx / U₀ ${req.Uo})`]}),
+     ['Umgebungsbereich',D.sur?`${fmt(SURR,2)} m rund um die Tische: Ēm ${fmt(D.sur.Em)} lx · U₀ ${fmt(D.sur.Uo,2)} · ${D.sur.ok?'erfüllt':'nicht erfüllt'} (Soll ${D.surReq} lx / U₀ 0,40)`:'–'],
+     ['Hintergrund (ganzer Raum)',`Ēm ${fmt(r.Em)} lx (Soll ≥ ${D.bgReq} lx = ⅓ Umgebung)`]]:[]),
+   [D?'Ēm ganzer Raum':'Ēm Wartungswert',fmt(r.Em)+' lx'+(D?'':' (Soll '+req.Em+' lx)')],['Emin / Emax',fmt(r.Emin)+' / '+fmt(r.Emax)+' lx'],['U₀ = Emin/Ēm',fmt(r.Uo,2)+' (Soll ≥ '+req.Uo+')'],
    ['UGR (Abschätzung)',u==null?(r.types.some(T=>T.l.approx)?'nur mit LDT-Datei bewertbar (Blendbegrenzung der Optik ist in der Näherung nicht enthalten)':'nicht berechenbar (Leuchtfläche fehlt in LDT)'):'≈ '+fmt(u,1)+(req.UGR==null?' (keine Anforderung)':' (Soll ≤ '+req.UGR+')')],['Indirektanteil',fmt(r.Eind*c.mf)+' lx'],
    ['Anschlussleistung',fmt(P)+' W · '+fmt(P/A,1)+' W/m²'],['Raster',r.gx+' × '+r.gy+' Punkte'],['Photometrie',TS.map(t=>(mt?t.key+': ':'')+(t.l.approx?'Näherung aus Abstrahlwinkel '+t.l.beam+'° (keine LDT)':t.l.src==='ldt'?'LDT-Datei '+(t.l.fname||''):'Beispieldaten')).join(' · ')]];
   $('rep').innerHTML='<tbody>'+rows.map(([a,b])=>`<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')+'</tbody>';
@@ -895,7 +996,7 @@ $('copycsv').onclick=()=>{if(!last)return;const {r,c}=last;let s='y\\x;'+Array.f
   for(let j=r.gy-1;j>=0;j--){s+=fmt((j+.5)*c.B/r.gy,2)+';'+Array.from({length:r.gx},(_,i)=>Math.round(r.E[j*r.gx+i])).join(';')+'\n'}copy(s)};
 const ro=new ResizeObserver(()=>{drawPlan();drawPolar(allLums().find(x=>x.id===sel))});ro.observe($('planfig'));
 const ro3=new ResizeObserver(()=>render3d());ro3.observe($('fig3d'));
-fillLumSelect();{const cur=allLums().find(x=>x.id===sel);const a=cur&&ARTS.find(x=>norm(x.code)===norm(cur.number));if(a)syncCascade(a);if(cur?.number)$('art').value=cur.number}renderLib();run();
+fillLumSelect();{const cur=allLums().find(x=>x.id===sel);const a=cur&&ARTS.find(x=>norm(x.code)===norm(cur.number));if(a)syncCascade(a);if(cur?.number)$('art').value=cur.number}renderLib();renderDesks();run();
 }
 </script>
 </body>
