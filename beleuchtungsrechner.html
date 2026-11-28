@@ -782,7 +782,7 @@ function drawPlan(target,tw,th,ts){
       x.setLineDash([4,4]);x.lineWidth=1.2;x.strokeStyle='rgba(44,48,54,.75)';x.strokeRect(ox+(R.x0-SURR)*s,oy+(c.B-R.y1-SURR)*s,(R.x1-R.x0+2*SURR)*s,(R.y1-R.y0+2*SURR)*s);x.setLineDash([]);
       x.fillStyle='rgba(255,255,255,.28)';x.fillRect(ox+R.x0*s,oy+(c.B-R.y1)*s,(R.x1-R.x0)*s,(R.y1-R.y0)*s);
       x.lineWidth=2.5;x.strokeStyle=q?(q.ok?'#0a8a5f':'#d1293d'):'#3d424a';x.strokeRect(ox+R.x0*s,oy+(c.B-R.y1)*s,(R.x1-R.x0)*s,(R.y1-R.y0)*s);
-      if(q){const tx=ox+(R.x0+R.x1)/2*s,ty=oy+(c.B-(R.y0+R.y1)/2)*s,lab=`AP${i+1}: ${fmt(q.Em)} lx`;x.font='600 11px "Montserrat"';const tw=x.measureText(lab).width+8;
+      if(q){const tx=ox+(R.x0+R.x1)/2*s,ty=oy+(c.B-(R.y0+R.y1)/2)*s,lab0=`AP${i+1}: ${fmt(q.Em)} lx`;x.font='600 11px "Montserrat"';const lab=x.measureText(lab0).width+8>(R.x1-R.x0)*s?`${fmt(q.Em)} lx`:lab0,tw=x.measureText(lab).width+8;
         x.fillStyle='rgba(255,255,255,.92)';x.fillRect(tx-tw/2,ty+6,tw,16);x.fillStyle=q.ok?'#0a8a5f':'#d1293d';x.textAlign='center';x.textBaseline='middle';x.fillText(lab,tx,ty+14)}});
     x.restore()}
   r.pos.forEach(([lx,ly,ti],li)=>{const L=(r.lz&&r.lz[li]&&r.lz[li].l)||l,Lm=Math.max(.06,(L.len||L.lumL||150)/1000),Bm=Math.max(.06,(L.wid||L.lumW||0)/1000||Lm),round=!(L.wid||L.lumW);
