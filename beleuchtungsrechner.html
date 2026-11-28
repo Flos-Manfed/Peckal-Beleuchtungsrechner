@@ -190,7 +190,11 @@ input[hidden]{display:none!important}
     <p class="note" id="modlink" style="margin:-2px 0 10px"></p>
     <label>Aktive Leuchte<select id="lum"></select></label>
     <div class="row">
-      <label>Abhängung (m)<input id="pend" type="number" step="0.05" min="0" value="0"></label>
+      <label>Leuchtenhöhe über Boden (m)<input id="lph" type="number" step="0.05" min="0" placeholder="z. B. 1,35"></label>
+      <label>Abhängung von Decke (m)<input id="pend" type="number" step="0.05" min="0" value="0"></label>
+    </div>
+    <p class="msg" id="pendhint" hidden style="margin:-4px 0 10px;color:var(--bad,#c0392b)"></p>
+    <div class="row">
       <label>Drehung<select id="rot"><option value="0">0° (C0 längs)</option><option value="90">90° (C0 quer)</option></select></label>
     </div>
     <div class="seg" id="mode"><button data-m="auto" class="on">Automatisch</button><button data-m="man">Manuell</button><button data-m="free">Frei</button></div>
@@ -994,6 +998,11 @@ $('pdfshare').onclick=async()=>{const f=window._lastPdf;if(!f)return;try{await n
 
 
 /* ---------- freie Anordnung ---------- */
+const isPend=L=>!!L&&/suspen|pendel|pendant|sospens|h(ä|ae)ngeleuchte/i.test([L.name,L.url,L.fname,L.number&&ARTS.find(a=>a.code===L.number)?.m.sub].join(' '));
+const num=k=>parseFloat(String($(k).value).replace(',','.'));
+function syncLph(){const H=num('H'),p=mode==='free'&&tPend[sel]!=null?tPend[sel]:Math.max(0,num('pend')||0);if(document.activeElement!==$('lph'))$('lph').value=H>0?+(H-p).toFixed(2):''}
+$('lph').addEventListener('change',()=>{const H=num('H'),z=num('lph');if(H>0&&z>0){const p=+Math.max(0,H-z).toFixed(2);$('pend').value=p;if(mode==='free')tPend[sel]=p;else Object.keys(tPend).forEach(k=>delete tPend[k])}run()});
+$('pend').addEventListener('change',()=>{if(mode==='free')tPend[sel]=Math.max(0,num('pend')||0)});
 const LET='ABCDEFGHIJ';
 function tsum(r){return (r.types||[]).map((T,i)=>({key:T.key||LET[i],l:T.l,pend:T.pend,z:r.lz&&r.lz.find((q,k)=>r.pos[k][2]===i)?.z,n:r.pos.filter(p=>p[2]===i).length})).filter(t=>t.n>0)}
 const lmOf=L=>L.flux*L.lorl/100;
@@ -1007,9 +1016,9 @@ function renderTypes(){const box=$('ftypes');if(mode!=='free'||!last||!last.r.fr
   const r=last.r,cnt=r.types.map((T,i)=>r.pos.filter(p=>p[2]===i).length);
   const key=r.types.map((T,i)=>T.id+':'+cnt[i]+':'+T.pend).join('|');if(box._key===key)return;
   if(box.contains(document.activeElement)&&box._key&&box._key.split('|').length===r.types.length){box._key=key;box.querySelectorAll('td.n:nth-child(3)').forEach((td,i)=>td.textContent=cnt[i]);return}
-  box._key=key;box.innerHTML='<div class="scroll"><table class="stack"><thead><tr><th>Typ</th><th>Leuchte</th><th class="n">Stk.</th><th class="n">Abhängung m</th></tr></thead><tbody>'+
-    r.types.map((T,i)=>`<tr><td><b>${T.key}</b></td><td>${esc(T.l.name)}${T.l.number?'<br><span class="tag">'+esc(T.l.number)+'</span>':''}</td><td class="n">${cnt[i]}</td><td class="n"><input data-tp="${esc(T.id)}" type="number" step="0.05" min="0" value="${T.pend}" style="width:90px;display:inline-block;margin:0"></td></tr>`).join('')+'</tbody></table></div>'}
-$('ftypes').addEventListener('change',e=>{const i=e.target.closest('[data-tp]');if(!i)return;tPend[i.dataset.tp]=Math.max(0,parseFloat(i.value)||0);run()});
+  box._key=key;box.innerHTML='<div class="scroll"><table class="stack"><thead><tr><th>Typ</th><th>Leuchte</th><th class="n">Stk.</th><th class="n">Höhe ü. Boden m</th></tr></thead><tbody>'+
+    r.types.map((T,i)=>`<tr><td><b>${T.key}</b></td><td>${esc(T.l.name)}${T.l.number?'<br><span class="tag">'+esc(T.l.number)+'</span>':''}</td><td class="n">${cnt[i]}</td><td class="n"><input data-tp="${esc(T.id)}" type="number" step="0.05" min="0" value="${+(last.c.H-T.pend).toFixed(2)}" style="width:90px;display:inline-block;margin:0"></td></tr>`).join('')+'</tbody></table></div>'}
+$('ftypes').addEventListener('change',e=>{const i=e.target.closest('[data-tp]');if(!i)return;{const z=parseFloat(String(i.value).replace(',','.'));if(z>0)tPend[i.dataset.tp]=+Math.max(0,last.c.H-z).toFixed(2)}run()});
 $('fset').onclick=()=>{if(fSel<0)return;freePos[fSel][2]=sel;run()};
 $('fall').onclick=()=>{freePos.forEach(p=>p[2]=sel);run()};
 
@@ -1054,6 +1063,12 @@ function run(){
   saveInp();const c=readCfg(),req={Em:+$('Em').value,UGR:$('UGR').value.trim()===''?null:+$('UGR').value,Uo:+$('Uo').value,Ra:+$('Ra').value};
   const l=allLums().find(x=>x.id===sel);const msg=$('calcmsg');msg.textContent='';
   if(!l){msg.textContent='Bitte zuerst eine Leuchte wählen oder LDT-Dateien importieren.';return}
+  syncLph();
+  {const used=mode==='free'&&freePos.length?[...new Set(freePos.map(p=>p[2]))].map(id=>allLums().find(q=>q.id===id)).filter(Boolean):[l];
+   const miss=used.filter(L=>isPend(L)&&(mode==='free'&&freePos.length?(tPend[L.id]??c.pend):c.pend)<=0),h=$('pendhint');
+   $('lph').style.outline=miss.length?'2px solid #c0392b':'';h.hidden=!miss.length;
+   if(miss.length){h.innerHTML=`<b>Pendelleuchte${miss.length>1?'n':''} (${miss.map(L=>esc(L.name)).join(', ')}):</b> bitte die Leuchtenhöhe über Boden eingeben${mode==='free'?' – die Leuchte oben als „Aktive Leuchte“ wählen, dann Höhe eintragen':''}. Richtwert Esstisch: ca. 60 cm über der Tischplatte, also ca. 1,35 m.`;
+     msg.textContent='Berechnung angehalten: Für die Pendelleuchte fehlt die Leuchtenhöhe.';$('kpis').innerHTML='';if(mode!=='free'){last=null;try{drawPlan()}catch(e){}}return}}
   if(!(c.L>0&&c.B>0&&c.H>c.hwp&&c.H-c.pend>c.hwp+0.3)){msg.textContent='Raummaße prüfen: Leuchtenhöhe muss deutlich über der Nutzebene liegen.';return}
   let nx=+$('nx').value||1,ny=+$('ny').value||1,auto=null;
   if(mode==='free'){if(!freePos.length){const a=autoLayout(c,l,req);const g=evaluate(c,l,a?a.nx:nx,a?a.ny:ny,10);freePos=g.pos.map(p=>[+p[0].toFixed(3),+p[1].toFixed(3),sel])}freePos=freePos.map(([x,y,id])=>[Math.min(c.L,Math.max(0,x)),Math.min(c.B,Math.max(0,y)),allLums().some(q=>q.id===id)?id:sel])}
