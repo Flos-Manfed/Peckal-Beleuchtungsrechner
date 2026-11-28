@@ -141,6 +141,9 @@ input[hidden]{display:none!important}
     <h2>Projekt</h2>
     <label>Projekt / Raum<input id="proj" value="Büro 1.OG"></label>
     <label>Bearbeiter<input id="author" value="Peckal Agency"></label>
+    <div class="flex"><button id="prjsave" style="background:var(--accbg);border-color:var(--accbg);color:#26292e;font-weight:600">Projekt speichern</button><button id="prjopen">Projekt öffnen</button><input id="prjfile" type="file" accept=".json,.lichtprojekt,application/json" hidden></div>
+    <p class="note" style="margin:6px 0 0">Speichert alles (Raum, Leuchten mit LDT-Daten, Positionen, Tische, Plan) als Datei – später mit „Projekt öffnen“ weiterarbeiten.</p>
+    <div class="msg" id="prjmsg"></div>
   </div>
   <div class="card">
     <h2>Raumgeometrie</h2>
@@ -511,7 +514,8 @@ function roomNote(){const r=ROOMS[+$('rtype').value]||ROOMS[0];$('rnote').textCo
 function applyRoom(){const r=ROOMS[+$('rtype').value];roomNote();$('Em').value=r[1];$('UGR').value=r[2]??'';$('Uo').value=r[3];$('Ra').value=r[4]}
 $('rtype').onchange=()=>{applyRoom();run()};
 const inp=store.get('lr_inp');
-if(inp){if(inp.rtype!=null)$('rtype').value=inp.rtype;FIELDS.forEach(k=>{if(inp[k]!=null)$(k).value=inp[k]});mode=inp.mode||'auto';sel=inp.sel||null;freePos=Array.isArray(inp.free)?inp.free:[];tPend=inp.tpend&&typeof inp.tpend==='object'?inp.tpend:{};desks=Array.isArray(inp.desks)?inp.desks.filter(d=>d&&d.w>0&&d.d>0):[];underOn=inp.underOn!==false;if(inp.snap)$('snap').value=inp.snap;roomNote()}else applyRoom();
+function applyInp(inp){if(inp.rtype!=null)$('rtype').value=inp.rtype;FIELDS.forEach(k=>{if(inp[k]!=null)$(k).value=inp[k]});mode=inp.mode||'auto';sel=inp.sel||null;freePos=Array.isArray(inp.free)?inp.free:[];tPend=inp.tpend&&typeof inp.tpend==='object'?inp.tpend:{};desks=Array.isArray(inp.desks)?inp.desks.filter(d=>d&&d.w>0&&d.d>0):[];underOn=inp.underOn!==false;if(inp.snap)$('snap').value=inp.snap;roomNote()}
+if(inp)applyInp(inp);else applyRoom();
 function saveInp(){const o={rtype:$('rtype').value,mode,sel,free:freePos,tpend:tPend,snap:$('snap').value,desks,underOn};FIELDS.forEach(k=>o[k]=$(k).value);store.set('lr_inp',o)}
 
 function setMode(m){if(m==='free'&&!freePos.length&&last)freePos=last.r.pos.map(p=>[+p[0].toFixed(3),+p[1].toFixed(3),sel]);mode=m;[...$('mode').children].forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('manbox').hidden=m!=='man';$('freebox').hidden=m!=='free';$('planfig').classList.toggle('free',m==='free');if(m!=='free')fSel=-1;freeUI()}
@@ -819,6 +823,26 @@ async function exportPDF(){
   catch(e){const code=e&&e.code;m.textContent=code==='declined'?'Speichern abgebrochen.':code==='rate_limited'?'Bitte kurz warten und nochmals versuchen.':code==='host_unavailable'?'Diese App kann keine Dateien speichern, bitte im Browser oder am Computer öffnen.':'PDF konnte nicht gespeichert werden ('+(code||'Fehler')+').'}
 }
 $('pdfbtn').onclick=()=>exportPDF();
+/* ---------- Projekt speichern / öffnen ---------- */
+async function saveBlob(blob,fname,m){let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}
+  if(!dl){if(!window.claude){const url=URL.createObjectURL(blob),el=document.createElement('a');el.href=url;el.download=fname;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);return true}
+    m.textContent='Speichern ist in dieser Ansicht nicht möglich. Bitte das Programm im Browser öffnen.';return false}
+  try{await dl.save({filename:fname,data:blob});return true}catch(e){const code=e&&e.code;m.textContent=code==='declined'?'Speichern abgebrochen.':'Datei konnte nicht gespeichert werden ('+(code||'Fehler')+').';return false}}
+$('prjsave').onclick=async()=>{const m=$('prjmsg');saveInp();const inp=store.get('lr_inp')||{};
+  const ids=new Set([sel,...freePos.map(p=>p[2]),...Object.keys(tPend)]);const lums=allLums().filter(l=>ids.has(l.id)&&l.src!=='demo').map(l=>{const o={...l};delete o._int;return o});
+  const data={app:'Peckal - Beleuchtungsrechner',format:1,saved:new Date().toISOString(),inp,lums,under:under||null};
+  const fname=`${($('proj').value||'Projekt').replace(/[^\wÄÖÜäöüß.-]+/g,'_')}_${new Date().toISOString().slice(0,10)}.lichtprojekt.json`;
+  if(await saveBlob(new Blob([JSON.stringify(data)],{type:'application/json'}),fname,m))m.textContent=`Projekt gespeichert: ${fname}`};
+$('prjopen').onclick=()=>$('prjfile').click();
+$('prjfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('prjmsg');
+  let data;try{data=JSON.parse(await f.text())}catch(err){m.textContent='Die Datei ist kein gespeichertes Projekt.';return}
+  if(!data||data.app!=='Peckal - Beleuchtungsrechner'||!data.inp){m.textContent='Die Datei ist kein Projekt des Peckal - Beleuchtungsrechners.';return}
+  (data.lums||[]).forEach(o=>{if(!o||!o.id||!Array.isArray(o.I))return;if(o.src==='ldt'){lib=lib.filter(x=>x.id!==o.id);lib.push(o)}else{extra=extra.filter(x=>x.id!==o.id);extra.unshift(o)}});
+  store.set('lr_lib',lib);store.set('lr_extra',extra);
+  applyInp(data.inp);if(data.under){underOn=data.inp.underOn!==false;setUnder(data.under);try{localStorage.setItem('lr_under',data.under)}catch(err){}}else{setUnder(null);try{localStorage.removeItem('lr_under')}catch(err){}}
+  $('uloff').textContent=underOn?'Plan ausblenden':'Plan einblenden';fSel=-1;fillLumSelect();renderLib();setMode(mode);$('desklist')._n=-1;renderDesks();
+  {const cur=allLums().find(x=>x.id===sel);const a=cur&&ARTS.find(x=>norm(x.code)===norm(cur.number));if(a)syncCascade(a);$('art').value=cur?.number||''}
+  run();m.textContent=`Projekt „${data.inp.proj||f.name}“ geöffnet (gespeichert am ${new Date(data.saved).toLocaleDateString('de-AT')}).`;$('restitle').scrollIntoView({behavior:'smooth',block:'start'})};
 $('pdfshare').onclick=async()=>{const f=window._lastPdf;if(!f)return;try{await navigator.share({files:[f],title:f.name})}catch(e){}};
 
 
