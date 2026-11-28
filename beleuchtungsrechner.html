@@ -769,17 +769,17 @@ function drawPlan(target,tw,th,ts){
   const {c,r,l}=last,pad=34,s=Math.min((W-2*pad)/c.L,(H-2*pad)/c.B),ox=(W-c.L*s)/2,oy=(H-c.B*s)/2;
   if(!target)window._ptx={ox,oy,s,c};
   const cw=c.L*s/r.gx,ch=c.B*s/r.gy,mx=Math.max(...r.E),mn=Math.min(...r.E);
-  if(!target){$('lmin').textContent=fmt(mn)+' lx';$('lmax').textContent=fmt(mx)+' lx';$('legtxt').textContent='· Werte = Wartungswert auf Nutzebene · '+(desks.length?'Rahmen = Arbeitsplatz (grün erfüllt / rot nicht) · gestrichelt = Umgebungsbereich 0,5 m':'gestrichelt = Randzone')}
+  if(!target){$('lmin').textContent=fmt(mn)+' lx';$('lmax').textContent=fmt(mx)+' lx';$('legtxt').textContent='· Werte = Wartungswert auf Nutzebene · '+(c.border>0?'weiß gestrichelt = Randzone '+fmt(c.border,2)+' m':'keine Randzone')+(desks.length?' · Rahmen = Arbeitsplatz (Tischfläche, grün erfüllt / rot nicht) · schwarz gepunktet = Umgebungsbereich 0,5 m um den Tisch (EN 12464-1)':'')}
   for(let j=0;j<r.gy;j++)for(let i=0;i<r.gx;i++){const v=r.E[j*r.gx+i],cc=col(mx>mn?(v-mn)/(mx-mn):.5);x.fillStyle=cc;
     const px=ox+i*cw,py=oy+(r.gy-1-j)*ch;x.fillRect(px,py,cw+.6,ch+.6);
     if(cw>30&&ch>16){x.fillStyle=lum(cc)>140?'#2c3036':'#fff';x.font=`${Math.min(12,cw/3.2)}px "Montserrat"`;x.textAlign='center';x.textBaseline='middle';x.fillText(Math.round(v),px+cw/2,py+ch/2)}}
   if(underImg&&underOn){x.save();x.globalAlpha=0.9;x.globalCompositeOperation='multiply';x.drawImage(underImg,ox,oy,c.L*s,c.B*s);x.restore()}
   x.strokeStyle=ink;x.lineWidth=2;x.strokeRect(ox,oy,c.L*s,c.B*s);
-  if(c.border>0&&!desks.length){x.setLineDash([5,4]);x.lineWidth=1;x.strokeStyle='rgba(255,255,255,.9)';x.strokeRect(ox+c.border*s,oy+c.border*s,(c.L-2*c.border)*s,(c.B-2*c.border)*s);x.setLineDash([])}
+  if(c.border>0){x.setLineDash([5,4]);x.lineWidth=1;x.strokeStyle='rgba(255,255,255,.9)';x.strokeRect(ox+c.border*s,oy+c.border*s,(c.L-2*c.border)*s,(c.B-2*c.border)*s);x.setLineDash([])}
   const mt=multi(r);
   if(desks.length){const D=last.d;x.save();
     desks.forEach((d,i)=>{const R=deskRect(d,c),q=D&&D.desks[i];
-      x.setLineDash([4,4]);x.lineWidth=1.2;x.strokeStyle='rgba(44,48,54,.75)';x.strokeRect(ox+(R.x0-SURR)*s,oy+(c.B-R.y1-SURR)*s,(R.x1-R.x0+2*SURR)*s,(R.y1-R.y0+2*SURR)*s);x.setLineDash([]);
+      x.setLineDash([2,3]);x.lineWidth=1.4;x.strokeStyle='rgba(20,22,26,.85)';x.strokeRect(ox+(R.x0-SURR)*s,oy+(c.B-R.y1-SURR)*s,(R.x1-R.x0+2*SURR)*s,(R.y1-R.y0+2*SURR)*s);x.setLineDash([]);
       x.fillStyle='rgba(255,255,255,.28)';x.fillRect(ox+R.x0*s,oy+(c.B-R.y1)*s,(R.x1-R.x0)*s,(R.y1-R.y0)*s);
       x.lineWidth=2.5;x.strokeStyle=q?(q.ok?'#0a8a5f':'#d1293d'):'#3d424a';x.strokeRect(ox+R.x0*s,oy+(c.B-R.y1)*s,(R.x1-R.x0)*s,(R.y1-R.y0)*s);
       if(q){const tx=ox+(R.x0+R.x1)/2*s,ty=oy+(c.B-(R.y0+R.y1)/2)*s,lab0=`AP${i+1}: ${fmt(q.Em)} lx`;x.font='600 11px "Montserrat"';const lab=x.measureText(lab0).width+8>(R.x1-R.x0)*s?`${fmt(q.Em)} lx`:lab0,tw=x.measureText(lab).width+8;
@@ -973,7 +973,7 @@ async function exportPDF(){
   x.drawImage(planCv,X(14),X(y),X(182),X(ph));y+=ph+3;
   const g=x.createLinearGradient(X(14),0,X(74),0);STOPS.forEach((st,i)=>g.addColorStop(i/(STOPS.length-1),`rgb(${st})`));
   x.fillStyle=g;x.fillRect(X(14),X(y),X(60),X(2.6));
-  txt(`${fmt(Math.min(...r.E))} – ${fmt(Math.max(...r.E))} lx · Leuchten weiß markiert · `+(D?`Rahmen = Arbeitsplätze (grün erfüllt / rot nicht), gestrichelt = Umgebungsbereich ${fmt(SURR,2)} m`:`gestrichelt = Randzone ${fmt(c.border,2)} m`),77,y+2.3,7.5,400,mute);y+=9;
+  txt(`${fmt(Math.min(...r.E))} – ${fmt(Math.max(...r.E))} lx · Leuchten weiß markiert · `+`weiß gestrichelt = Randzone ${fmt(c.border,2)} m`+(D?` · Rahmen = Arbeitsplätze (grün erfüllt / rot nicht) · schwarz gepunktet = Umgebungsbereich ${fmt(SURR,2)} m`:''),77,y+2.3,7.5,400,mute);y+=9;
   /* Leuchte kompakt */
   h2('Leuchte und Anordnung');
   const kv=[];
